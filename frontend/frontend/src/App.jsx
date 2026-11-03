@@ -39,7 +39,7 @@ function App() {
                 }
 
                 await fetch(
-                    "http://localhost:5000/api/auth/heartbeat",
+                    "https://codelab-api-b0no.onrender.com/api/auth/heartbeat",
                     {
                         method: "POST",
 

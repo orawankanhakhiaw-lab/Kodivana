@@ -978,7 +978,7 @@ const resetForm = () => {
     ) {
         return path.startsWith("http")
             ? path
-            : `http://localhost:5000${path}`;
+            : `https://codelab-api-b0no.onrender.com${path}`;
     }
 
     return "";
@@ -1009,14 +1009,14 @@ const currentExpectedOutputImageUrl =
                 setSaving(true);
 
                 let url =
-                    "http://localhost:5000/api/admin/exercises";
+                    "https://codelab-api-b0no.onrender.com/api/admin/exercises";
 
                 let method = "POST";
 
                 if (editingExercise) {
 
                     url =
-                        `http://localhost:5000/api/admin/exercises/${editingExercise.id}`;
+                        `https://codelab-api-b0no.onrender.com/api/admin/exercises/${editingExercise.id}`;
 
                     method = "PUT";
 
@@ -1569,7 +1569,7 @@ const response = await fetch(url, {
 
             const oldImageUrl = oldPath.startsWith("http")
                 ? oldPath
-                : `http://localhost:5000${oldPath}`;
+                : `https://codelab-api-b0no.onrender.com${oldPath}`;
 
             const previewUrl =
                 imagePreviewUrl ||

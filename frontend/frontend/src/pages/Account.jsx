@@ -85,7 +85,7 @@ const [isDeletingImage, setIsDeletingImage] = useState(false);
 
 const fileInputRef = useRef(null);
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = "https://codelab-api-b0no.onrender.com";
 
     /* ================= THEME ================= */
     const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
@@ -124,7 +124,7 @@ const API_BASE_URL = "http://localhost:5000";
             // -------------------------------------------------
 
             const response = await fetch(
-                `http://localhost:5000/api/account/${user.id}/name`,
+                `https://codelab-api-b0no.onrender.com/api/account/${user.id}/name`,
                 {
                     method: "PUT",
 

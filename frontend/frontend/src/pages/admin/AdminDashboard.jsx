@@ -123,7 +123,7 @@ function AdminDashboard() {
     const loadCategories = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/categories"
+                "https://codelab-api-b0no.onrender.com/api/categories"
             );
 
             const data = await response.json();
@@ -136,7 +136,7 @@ function AdminDashboard() {
     const loadLessons = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/admin/lessons"
+                "https://codelab-api-b0no.onrender.com/api/admin/lessons"
             );
 
             const data = await response.json();
@@ -149,7 +149,7 @@ function AdminDashboard() {
     const loadExercises = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/admin/exercises"
+                "https://codelab-api-b0no.onrender.com/api/admin/exercises"
             );
 
             const data = await response.json();
@@ -162,7 +162,7 @@ function AdminDashboard() {
     const loadTestCases = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/admin/testcases"
+                "https://codelab-api-b0no.onrender.com/api/admin/testcases"
             );
 
             const data = await response.json();
@@ -180,7 +180,7 @@ function AdminDashboard() {
 
         try {
             await fetch(
-                `http://localhost:5000/api/admin/lessons/${deletingLesson.id}`,
+                `https://codelab-api-b0no.onrender.com/api/admin/lessons/${deletingLesson.id}`,
                 { method: "DELETE" }
             );
 
@@ -196,7 +196,7 @@ function AdminDashboard() {
 
         try {
             await fetch(
-                `http://localhost:5000/api/admin/exercises/${deletingExercise.id}`,
+                `https://codelab-api-b0no.onrender.com/api/admin/exercises/${deletingExercise.id}`,
                 { method: "DELETE" }
             );
 
@@ -212,7 +212,7 @@ function AdminDashboard() {
 
         try {
             await fetch(
-                `http://localhost:5000/api/admin/testcases/${deletingTestCase.id}`,
+                `https://codelab-api-b0no.onrender.com/api/admin/testcases/${deletingTestCase.id}`,
                 { method: "DELETE" }
             );
 

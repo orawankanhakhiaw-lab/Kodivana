@@ -7,7 +7,7 @@ function TestCaseDetail({ language }) {
     useEffect(() => {
 
         fetch(
-            `http://localhost:5000/api/admin/dashboard/testcases/${language}`
+            `https://codelab-api-b0no.onrender.com/api/admin/dashboard/testcases/${language}`
         )
             .then(res => res.json())
             .then(data => {

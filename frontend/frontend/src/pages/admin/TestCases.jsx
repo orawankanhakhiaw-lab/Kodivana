@@ -28,7 +28,7 @@ function TestCases({
     const setEditingTestCase = embedded ? parentSetEditingTestCase : setOwnEditingTestCase;
 
     const loadOwnTestCases = async () => {
-        const response = await fetch("http://localhost:5000/api/admin/testcases");
+        const response = await fetch("https://codelab-api-b0no.onrender.com/api/admin/testcases");
         if (!response.ok) throw new Error("ไม่สามารถโหลดเงื่อนไขตรวจได้");
         const data = await response.json();
         setOwnTestCases(data);
@@ -42,8 +42,8 @@ function TestCases({
             try {
                 setLoading(true);
                 const [exerciseResponse, testCaseResponse] = await Promise.all([
-                    fetch("http://localhost:5000/api/admin/exercises"),
-                    fetch("http://localhost:5000/api/admin/testcases"),
+                    fetch("https://codelab-api-b0no.onrender.com/api/admin/exercises"),
+                    fetch("https://codelab-api-b0no.onrender.com/api/admin/testcases"),
                 ]);
                 if (!exerciseResponse.ok || !testCaseResponse.ok) throw new Error("ไม่สามารถโหลดข้อมูลเงื่อนไขตรวจได้");
                 const [exerciseData, testCaseData] = await Promise.all([exerciseResponse.json(), testCaseResponse.json()]);
@@ -81,7 +81,7 @@ function TestCases({
         }
         if (!window.confirm("คุณต้องการลบเงื่อนไขตรวจนี้ใช่หรือไม่?")) return;
         try {
-            const response = await fetch(`http://localhost:5000/api/admin/testcases/${id}`, { method: "DELETE" });
+            const response = await fetch(`https://codelab-api-b0no.onrender.com/api/admin/testcases/${id}`, { method: "DELETE" });
             if (!response.ok) throw new Error("ไม่สามารถลบเงื่อนไขตรวจได้");
             await loadOwnTestCases();
             window.alert("ลบเงื่อนไขตรวจเรียบร้อยแล้ว");

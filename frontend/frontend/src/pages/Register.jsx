@@ -75,7 +75,7 @@ const I = {
         </>
     ),
 };
-const API = "http://localhost:5000/api/auth";
+const API = "https://codelab-api-b0no.onrender.com/api/auth";
 const decorTokens = ["function()", "const", "<div>", "{ }", "return", "</>", "let", "async"];
 /* ---------- Left illustration ---------- */
 function RegisterIllustration() {

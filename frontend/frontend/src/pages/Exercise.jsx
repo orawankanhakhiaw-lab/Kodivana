@@ -123,7 +123,7 @@ const expectedOutputImage =
     exercise.expected_output.trim()
         ? exercise.expected_output.startsWith("http")
             ? exercise.expected_output
-            : `http://localhost:5000/${exercise.expected_output.replace(
+            : `https://codelab-api-b0no.onrender.com/${exercise.expected_output.replace(
                   /^\/+/,
                   ""
               )}`
@@ -162,7 +162,7 @@ const expectedOutputImage =
         const token = localStorage.getItem("token");
         if (!token) return;
         try {
-            const response = await fetch("http://localhost:5000/api/ai/quota", {
+            const response = await fetch("https://codelab-api-b0no.onrender.com/api/ai/quota", {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (!response.ok) throw new Error("โหลดโควต้าไม่สำเร็จ");
@@ -180,7 +180,7 @@ const expectedOutputImage =
         const poll = async () => {
             try {
                 const token = localStorage.getItem("token");
-                const response = await fetch(`http://localhost:5000/api/submit/ai/${aiRequestId}`, {
+                const response = await fetch(`https://codelab-api-b0no.onrender.com/api/submit/ai/${aiRequestId}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 if (!response.ok) throw new Error("ไม่พบคำขอ AI");
@@ -203,7 +203,7 @@ const expectedOutputImage =
         setRetryLoading(true);
         try {
             const token = localStorage.getItem("token");
-            const response = await fetch(`http://localhost:5000/api/submit/ai/${aiRequestId}/retry`, {
+            const response = await fetch(`https://codelab-api-b0no.onrender.com/api/submit/ai/${aiRequestId}/retry`, {
                 method: "POST", headers: { Authorization: `Bearer ${token}` }
             });
             const data = await response.json();
@@ -347,7 +347,7 @@ const expectedOutputImage =
         const loadExercise = async () => {
             try {
                 const response = await fetch(
-                    `http://localhost:5000/api/exercises/${id}`
+                    `https://codelab-api-b0no.onrender.com/api/exercises/${id}`
                 );
 
                 const data = await response.json();
@@ -430,7 +430,7 @@ const expectedOutputImage =
                 if (data.lesson_id) {
                     try {
                         const lessonResponse = await fetch(
-                            `http://localhost:5000/api/lessons/${data.lesson_id}`
+                            `https://codelab-api-b0no.onrender.com/api/lessons/${data.lesson_id}`
                         );
 
                         const currentLesson = await lessonResponse.json();
@@ -439,7 +439,7 @@ const expectedOutputImage =
 
                         if (currentLesson.category_id) {
                             const lessonsResponse = await fetch(
-                                `http://localhost:5000/api/categories/${currentLesson.category_id}/lessons`
+                                `https://codelab-api-b0no.onrender.com/api/categories/${currentLesson.category_id}/lessons`
                             );
 
                             const lessons = await lessonsResponse.json();
@@ -468,7 +468,7 @@ const expectedOutputImage =
                     /* ================= LOAD SAME LESSON EXERCISES ================= */
                     try {
                         const exercisesResponse = await fetch(
-                            `http://localhost:5000/api/lessons/${data.lesson_id}/exercises`
+                            `https://codelab-api-b0no.onrender.com/api/lessons/${data.lesson_id}/exercises`
                         );
 
                         const exercisesData = await exercisesResponse.json();
@@ -510,7 +510,7 @@ const expectedOutputImage =
         const loadProgress = async () => {
             try {
                 const response = await fetch(
-                    `http://localhost:5000/api/progress/${user.id}`
+                    `https://codelab-api-b0no.onrender.com/api/progress/${user.id}`
                 );
 
                 const data = await response.json();
@@ -802,7 +802,7 @@ if (!token) {
     return;
 }
 
-            const response = await fetch("http://localhost:5000/api/submit", {
+            const response = await fetch("https://codelab-api-b0no.onrender.com/api/submit", {
     method: "POST",
     headers: {
         "Content-Type": "application/json",
@@ -873,7 +873,7 @@ if (!token) {
                 /* โหลด progress ล่าสุดเพื่อเช็กว่าผ่านครบทุกข้อใน Lesson หรือยัง */
                 try {
                     const progressResponse = await fetch(
-                        `http://localhost:5000/api/progress/${user?.id}`
+                        `https://codelab-api-b0no.onrender.com/api/progress/${user?.id}`
                     );
 
                     const progressData = await progressResponse.json();
@@ -970,7 +970,7 @@ if (!token) {
         setChatLoading(true);
 
         try {
-            const response = await fetch("http://localhost:5000/api/ai/chat", {
+            const response = await fetch("https://codelab-api-b0no.onrender.com/api/ai/chat", {
                 method: "POST",
                 headers: {
     "Content-Type": "application/json",
@@ -1054,7 +1054,7 @@ if (!token) {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/progress/${user.id}`
+                `https://codelab-api-b0no.onrender.com/api/progress/${user.id}`
             );
 
             const data = await response.json();

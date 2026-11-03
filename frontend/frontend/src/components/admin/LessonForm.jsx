@@ -264,7 +264,7 @@ function getImageSource(image) {
             return image;
         }
 
-        return `http://localhost:5000/${image.replace(
+        return `https://codelab-api-b0no.onrender.com/${image.replace(
             /^\/+/,
             ""
         )}`;
@@ -284,7 +284,7 @@ function getImageSource(image) {
             return image.url;
         }
 
-        return `http://localhost:5000/${image.url.replace(
+        return `https://codelab-api-b0no.onrender.com/${image.url.replace(
             /^\/+/,
             ""
         )}`;
@@ -1023,8 +1023,8 @@ function LessonForm({
 
                 const url =
                     isEditing
-                        ? `http://localhost:5000/api/admin/lessons/${editingLesson.id}`
-                        : "http://localhost:5000/api/admin/lessons";
+                        ? `https://codelab-api-b0no.onrender.com/api/admin/lessons/${editingLesson.id}`
+                        : "https://codelab-api-b0no.onrender.com/api/admin/lessons";
 
                 const response =
                     await fetch(

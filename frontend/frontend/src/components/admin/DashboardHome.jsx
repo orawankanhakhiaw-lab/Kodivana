@@ -242,7 +242,7 @@ function DashboardHome({ lessonTarget = null, learnerProgress = null, onEditWarn
             controller = new AbortController();
             setRefreshing(true);
             try {
-                const response = await fetch("http://localhost:5000/api/admin/dashboard", {
+                const response = await fetch("https://codelab-api-b0no.onrender.com/api/admin/dashboard", {
                     cache: "no-store", signal: controller.signal,
                 });
                 

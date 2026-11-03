@@ -320,7 +320,7 @@ function Home() {
         async function loadCategories() {
             try {
                 const response = await fetch(
-                    "http://localhost:5000/api/categories",
+                    "https://codelab-api-b0no.onrender.com/api/categories",
                     { signal: controller.signal }
                 );
 

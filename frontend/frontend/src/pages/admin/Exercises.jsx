@@ -28,7 +28,7 @@ function Exercises({
     const setEditingExercise = embedded ? parentSetEditingExercise : setOwnEditingExercise;
 
     const loadOwnExercises = async () => {
-        const response = await fetch("http://localhost:5000/api/admin/exercises");
+        const response = await fetch("https://codelab-api-b0no.onrender.com/api/admin/exercises");
         if (!response.ok) throw new Error("ไม่สามารถโหลดแบบฝึกหัดได้");
         const data = await response.json();
         setOwnExercises(data);
@@ -42,8 +42,8 @@ function Exercises({
             try {
                 setLoading(true);
                 const [lessonResponse, exerciseResponse] = await Promise.all([
-                    fetch("http://localhost:5000/api/admin/lessons"),
-                    fetch("http://localhost:5000/api/admin/exercises"),
+                    fetch("https://codelab-api-b0no.onrender.com/api/admin/lessons"),
+                    fetch("https://codelab-api-b0no.onrender.com/api/admin/exercises"),
                 ]);
                 if (!lessonResponse.ok || !exerciseResponse.ok) throw new Error("ไม่สามารถโหลดข้อมูลแบบฝึกหัดได้");
                 const [lessonData, exerciseData] = await Promise.all([lessonResponse.json(), exerciseResponse.json()]);
@@ -85,7 +85,7 @@ function Exercises({
         const question = (text.textContent || "").replace(/\s+/g, " ").trim();
         if (!window.confirm(`คุณต้องการลบแบบฝึกหัด "${question}" ใช่หรือไม่?`)) return;
         try {
-            const response = await fetch(`http://localhost:5000/api/admin/exercises/${id}`, { method: "DELETE" });
+            const response = await fetch(`https://codelab-api-b0no.onrender.com/api/admin/exercises/${id}`, { method: "DELETE" });
             if (!response.ok) throw new Error("ไม่สามารถลบแบบฝึกหัดได้");
             await loadOwnExercises();
             window.alert("ลบแบบฝึกหัดเรียบร้อยแล้ว");

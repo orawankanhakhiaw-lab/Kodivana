@@ -918,7 +918,7 @@ function TestCaseForm({
         const controller = new AbortController();
         const load = async () => {
             try {
-                const response = await fetch("http://localhost:5000/api/admin/testcases", { signal: controller.signal });
+                const response = await fetch("https://codelab-api-b0no.onrender.com/api/admin/testcases", { signal: controller.signal });
                 if (!response.ok) return;
                 const rows = await response.json();
                 if (!Array.isArray(rows) || cancelled) return;
@@ -1858,7 +1858,7 @@ function TestCaseForm({
 
                     const response =
                         await fetch(
-                            `http://localhost:5000/api/admin/testcases/${editingTestCase.id}`,
+                            `https://codelab-api-b0no.onrender.com/api/admin/testcases/${editingTestCase.id}`,
                             {
                                 method: "PUT",
 
@@ -1928,7 +1928,7 @@ function TestCaseForm({
 
                 const response =
                     await fetch(
-                        "http://localhost:5000/api/admin/testcases/bulk",
+                        "https://codelab-api-b0no.onrender.com/api/admin/testcases/bulk",
                         {
                             method: "POST",
 

@@ -261,7 +261,7 @@ function Members({
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/dashboard/users"
+                "https://codelab-api-b0no.onrender.com/api/admin/dashboard/users"
             );
 
             if (!response.ok) {
@@ -379,7 +379,7 @@ function Members({
             setEditError("");
 
             const response = await fetch(
-                `http://localhost:5000/api/account/${editingMember.id}/name`,
+                `https://codelab-api-b0no.onrender.com/api/account/${editingMember.id}/name`,
                 {
                     method: "PUT",
 
@@ -479,7 +479,7 @@ function Members({
             setDeleteError("");
 
             const response = await fetch(
-                `http://localhost:5000/api/admin/dashboard/users/${deletingMember.id}`,
+                `https://codelab-api-b0no.onrender.com/api/admin/dashboard/users/${deletingMember.id}`,
                 {
                     method: "DELETE"
                 }

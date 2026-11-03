@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-const API_URL = "http://localhost:5000/api/admin/ai-usage";
+const API_URL = "https://codelab-api-b0no.onrender.com/api/admin/ai-usage";
 
 const numberTH = (value) =>
     Number(value || 0).toLocaleString("en-US");
