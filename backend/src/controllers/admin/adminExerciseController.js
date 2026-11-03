@@ -1,12 +1,108 @@
-
 const pool = require("../../config/db");
 const path = require("path");
 const fs = require("fs/promises");
+const crypto = require("crypto");
+const { v2: cloudinary } = require("cloudinary");
+
+const CLOUD_FOLDER = "codelab/exercises";
 
 const uploadDir = path.resolve(
     __dirname,
     "../../../uploads/exercises"
 );
+
+// =====================================================
+// ตั้งค่าการเชื่อมต่อ Cloudinary
+// =====================================================
+
+function configureCloudinary() {
+    const {
+        CLOUDINARY_CLOUD_NAME,
+        CLOUDINARY_API_KEY,
+        CLOUDINARY_API_SECRET,
+    } = process.env;
+
+    if (
+        !CLOUDINARY_CLOUD_NAME ||
+        !CLOUDINARY_API_KEY ||
+        !CLOUDINARY_API_SECRET
+    ) {
+        throw new Error(
+            "ยังไม่ได้ตั้งค่าการเชื่อมต่อ Cloudinary"
+        );
+    }
+
+    cloudinary.config({
+        cloud_name: CLOUDINARY_CLOUD_NAME,
+        api_key: CLOUDINARY_API_KEY,
+        api_secret: CLOUDINARY_API_SECRET,
+        secure: true,
+    });
+}
+
+// =====================================================
+// อัปโหลดรูปจากไฟล์ชั่วคราวไป Cloudinary
+// =====================================================
+
+async function uploadExpectedImage(file) {
+    if (!file) return null;
+
+    configureCloudinary();
+
+    const publicId =
+        `${CLOUD_FOLDER}/${crypto.randomUUID()}`;
+
+    let result;
+
+    try {
+        result = await cloudinary.uploader.upload(
+            file.path,
+            {
+                resource_type: "image",
+                public_id: publicId,
+                overwrite: false,
+                allowed_formats: [
+                    "jpg",
+                    "jpeg",
+                    "png",
+                    "webp",
+                    "gif",
+                ],
+            }
+        );
+
+        if (!result?.secure_url) {
+            throw new Error(
+                "Cloudinary ไม่ได้ส่ง URL รูปกลับมา"
+            );
+        }
+
+        return result.secure_url;
+    } catch (error) {
+        // ล้างรูปหากอัปโหลดสำเร็จแต่ไม่ได้รับ URL ที่ใช้งานได้
+        if (result) {
+            try {
+                await cloudinary.uploader.destroy(
+                    publicId,
+                    {
+                        resource_type: "image",
+                    }
+                );
+            } catch (cleanupError) {
+                console.error(
+                    "Cloud upload cleanup failed:",
+                    cleanupError.message
+                );
+            }
+        }
+
+        throw error;
+    }
+}
+
+// =====================================================
+// แปลง HTML เป็นข้อความสำหรับ Activity Log
+// =====================================================
 
 const stripHtml = (html) => {
     if (!html) return "";
@@ -17,7 +113,10 @@ const stripHtml = (html) => {
         .trim();
 };
 
-// สร้าง path สำหรับรูปที่อยู่ในโฟลเดอร์อัปโหลดของ Exercise เท่านั้น
+// =====================================================
+// ตรวจพาธรูปเดิมที่เก็บในเครื่อง
+// =====================================================
+
 const getImageFilePath = (imagePath) => {
     if (
         typeof imagePath !== "string" ||
@@ -30,9 +129,12 @@ const getImageFilePath = (imagePath) => {
         "/uploads/exercises/".length
     );
 
-    // ป้องกันการเข้าถึงไฟล์นอกโฟลเดอร์
     if (
         !filename ||
+        filename === "." ||
+        filename === ".." ||
+        filename.includes("\\") ||
+        filename.includes("/") ||
         filename !== path.basename(filename)
     ) {
         return null;
@@ -41,20 +143,100 @@ const getImageFilePath = (imagePath) => {
     return path.join(uploadDir, filename);
 };
 
-// ลบไฟล์ภาพ โดยไม่ให้กรณีไฟล์ไม่มีอยู่ทำให้ระบบล้มเหลว
+// =====================================================
+// ลบรูป Cloudinary หรือไฟล์เดิมในเครื่อง
+// การลบไม่สำเร็จจะไม่ทำให้การบันทึกข้อมูลล้มเหลว
+// =====================================================
+
 const removeImageFile = async (imagePath) => {
+    if (
+        typeof imagePath === "string" &&
+        imagePath.startsWith("https://")
+    ) {
+        try {
+            const url = new URL(imagePath);
+
+            const cloudName =
+                process.env.CLOUDINARY_CLOUD_NAME;
+
+            const prefix =
+                `/${cloudName}/image/upload/`;
+
+            // ลบเฉพาะรูปในบัญชี Cloudinary ของระบบ
+            if (
+                !cloudName ||
+                url.hostname !== "res.cloudinary.com" ||
+                !url.pathname.startsWith(prefix)
+            ) {
+                return;
+            }
+
+            const publicId = url.pathname
+                .slice(prefix.length)
+                .replace(/^v\d+\//, "")
+                .replace(/\.[^/.]+$/, "");
+
+            const folderPrefix = `${CLOUD_FOLDER}/`;
+
+            if (!publicId.startsWith(folderPrefix)) {
+                return;
+            }
+
+            const filename = publicId.slice(
+                folderPrefix.length
+            );
+
+            // ลบเฉพาะรูปที่ระบบสร้างชื่อแบบ UUID
+            if (!/^[a-f0-9-]{36}$/i.test(filename)) {
+                return;
+            }
+
+            configureCloudinary();
+
+            await cloudinary.uploader.destroy(
+                publicId,
+                {
+                    resource_type: "image",
+                    invalidate: true,
+                }
+            );
+        } catch (error) {
+            console.error(
+                "Cannot delete exercise cloud image:",
+                error.message
+            );
+        }
+
+        return;
+    }
+
     const filePath = getImageFilePath(imagePath);
 
     if (!filePath) return;
 
     try {
         await fs.unlink(filePath);
-    } catch (err) {
-        if (err.code !== "ENOENT") {
-            console.error("Cannot delete exercise image:", err);
+    } catch (error) {
+        if (error.code !== "ENOENT") {
+            console.error(
+                "Cannot delete exercise image:",
+                error
+            );
         }
     }
 };
+
+// =====================================================
+// ล้างไฟล์ชั่วคราวที่ Multer บันทึกไว้
+// =====================================================
+
+async function cleanupTemporaryImage(file) {
+    if (!file?.filename) return;
+
+    await removeImageFile(
+        `/uploads/exercises/${file.filename}`
+    );
+}
 
 // =====================================================
 // GET ALL EXERCISES
@@ -85,12 +267,15 @@ exports.getAllExercises = async (req, res) => {
                 exercises.id
         `);
 
-        res.json(result.rows);
-    } catch (err) {
-        console.error(err);
+        return res.json(result.rows);
+    } catch (error) {
+        console.error(
+            "Get Exercises Error:",
+            error
+        );
 
-        res.status(500).json({
-            message: "Server Error"
+        return res.status(500).json({
+            message: "Server Error",
         });
     }
 };
@@ -102,6 +287,8 @@ exports.getAllExercises = async (req, res) => {
 exports.createExercise = async (req, res) => {
     let client;
     let transactionStarted = false;
+    let newImagePath = null;
+    let committed = false;
 
     try {
         client = await pool.connect();
@@ -113,13 +300,13 @@ exports.createExercise = async (req, res) => {
             hint,
             time_limit,
             starter_code = null,
-            starter_html = null
+            starter_html = null,
         } = req.body;
 
-        // Path ของรูปที่ Multer อัปโหลดสำเร็จ
-        const expectedOutput = req.file
-            ? `/uploads/exercises/${req.file.filename}`
-            : null;
+        // อัปโหลดก่อนเริ่ม Transaction
+        newImagePath = await uploadExpectedImage(
+            req.file
+        );
 
         await client.query("BEGIN");
         transactionStarted = true;
@@ -138,7 +325,7 @@ exports.createExercise = async (req, res) => {
                 starter_html
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            RETURNING *;
+            RETURNING *
             `,
             [
                 lesson_id,
@@ -148,15 +335,18 @@ exports.createExercise = async (req, res) => {
                 type === "challenge" && time_limit
                     ? Number(time_limit)
                     : null,
-                expectedOutput,
-                typeof starter_code === "string" ? starter_code : null,
-                typeof starter_html === "string" ? starter_html : null
+                newImagePath,
+                typeof starter_code === "string"
+                    ? starter_code
+                    : null,
+                typeof starter_html === "string"
+                    ? starter_html
+                    : null,
             ]
         );
 
         const exercise = result.rows[0];
 
-        // บันทึก Activity Log เหมือนระบบเดิม
         await client.query(
             `
             INSERT INTO admin_activities
@@ -172,37 +362,47 @@ exports.createExercise = async (req, res) => {
                 "create",
                 "exercise",
                 exercise.id,
-                `เพิ่มแบบฝึกหัด "${stripHtml(exercise.question)}"`
+                `เพิ่มแบบฝึกหัด "${stripHtml(
+                    exercise.question
+                )}"`,
             ]
         );
 
         await client.query("COMMIT");
-        transactionStarted = false;
 
-        res.status(201).json(exercise);
-    } catch (err) {
+        transactionStarted = false;
+        committed = true;
+
+        return res.status(201).json(exercise);
+    } catch (error) {
         if (client && transactionStarted) {
             try {
                 await client.query("ROLLBACK");
-            } catch (rollbackErr) {
-                console.error("Rollback failed:", rollbackErr);
+            } catch (rollbackError) {
+                console.error(
+                    "Rollback failed:",
+                    rollbackError
+                );
             }
         }
 
-        // หากบันทึกข้อมูลไม่สำเร็จ ให้ลบไฟล์ใหม่ที่อัปโหลดไว้
-        if (req.file) {
-            await removeImageFile(
-                `/uploads/exercises/${req.file.filename}`
-            );
+        // ลบรูปใหม่เฉพาะเมื่อยังบันทึกฐานข้อมูลไม่สำเร็จ
+        if (newImagePath && !committed) {
+            await removeImageFile(newImagePath);
         }
 
-        console.error(err);
+        console.error(
+            "Create Exercise Error:",
+            error
+        );
 
-        res.status(500).json({
-            message: "Server Error"
+        return res.status(500).json({
+            message: "Server Error",
         });
     } finally {
         if (client) client.release();
+
+        await cleanupTemporaryImage(req.file);
     }
 };
 
@@ -213,6 +413,7 @@ exports.createExercise = async (req, res) => {
 exports.updateExercise = async (req, res) => {
     let client;
     let transactionStarted = false;
+    let committed = false;
     let newImagePath = null;
     let oldImagePath = null;
 
@@ -229,16 +430,19 @@ exports.updateExercise = async (req, res) => {
             time_limit,
             remove_expected_output_image,
             starter_code,
-            starter_html
+            starter_html,
         } = req.body;
 
         await client.query("BEGIN");
         transactionStarted = true;
 
-        // อ่านข้อมูลเดิมและล็อกแถวระหว่างแก้ไข
         const existingResult = await client.query(
             `
-            SELECT id, expected_output, starter_code, starter_html
+            SELECT
+                id,
+                expected_output,
+                starter_code,
+                starter_html
             FROM exercises
             WHERE id = $1
             FOR UPDATE
@@ -250,26 +454,21 @@ exports.updateExercise = async (req, res) => {
             await client.query("ROLLBACK");
             transactionStarted = false;
 
-            if (req.file) {
-                await removeImageFile(
-                    `/uploads/exercises/${req.file.filename}`
-                );
-            }
-
             return res.status(404).json({
-                message: "Exercise not found"
+                message: "Exercise not found",
             });
         }
 
-        oldImagePath =
-            existingResult.rows[0].expected_output;
+        const existing = existingResult.rows[0];
 
-        // เลือกรูปใหม่ > สั่งลบรูป > เก็บรูปเดิม
+        oldImagePath = existing.expected_output;
+
+        // รูปใหม่ > สั่งลบรูป > เก็บรูปเดิม
         let expectedOutput = oldImagePath;
 
         if (req.file) {
             newImagePath =
-                `/uploads/exercises/${req.file.filename}`;
+                await uploadExpectedImage(req.file);
 
             expectedOutput = newImagePath;
         } else if (
@@ -291,7 +490,7 @@ exports.updateExercise = async (req, res) => {
                 starter_code = $7,
                 starter_html = $8
             WHERE id = $9
-            RETURNING *;
+            RETURNING *
             `,
             [
                 lesson_id,
@@ -302,15 +501,18 @@ exports.updateExercise = async (req, res) => {
                     ? Number(time_limit)
                     : null,
                 expectedOutput,
-                typeof starter_code === "string" ? starter_code : existingResult.rows[0].starter_code,
-                typeof starter_html === "string" ? starter_html : existingResult.rows[0].starter_html,
-                id
+                typeof starter_code === "string"
+                    ? starter_code
+                    : existing.starter_code,
+                typeof starter_html === "string"
+                    ? starter_html
+                    : existing.starter_html,
+                id,
             ]
         );
 
         const exercise = result.rows[0];
 
-        // บันทึก Activity Log เหมือนระบบเดิม
         await client.query(
             `
             INSERT INTO admin_activities
@@ -326,14 +528,18 @@ exports.updateExercise = async (req, res) => {
                 "update",
                 "exercise",
                 exercise.id,
-                `แก้ไขแบบฝึกหัด "${stripHtml(exercise.question)}"`
+                `แก้ไขแบบฝึกหัด "${stripHtml(
+                    exercise.question
+                )}"`,
             ]
         );
 
         await client.query("COMMIT");
-        transactionStarted = false;
 
-        // ลบรูปเดิมหลังจากบันทึกข้อมูลสำเร็จเท่านั้น
+        transactionStarted = false;
+        committed = true;
+
+        // ลบรูปเก่าเมื่อบันทึกข้อมูลใหม่สำเร็จแล้ว
         if (
             oldImagePath &&
             oldImagePath !== expectedOutput
@@ -341,31 +547,36 @@ exports.updateExercise = async (req, res) => {
             await removeImageFile(oldImagePath);
         }
 
-        res.json(exercise);
-    } catch (err) {
+        return res.json(exercise);
+    } catch (error) {
         if (client && transactionStarted) {
             try {
                 await client.query("ROLLBACK");
-            } catch (rollbackErr) {
-                console.error("Rollback failed:", rollbackErr);
+            } catch (rollbackError) {
+                console.error(
+                    "Rollback failed:",
+                    rollbackError
+                );
             }
         }
 
-        // หากแก้ไขไม่สำเร็จ ให้ลบเฉพาะรูปใหม่
-        // และเก็บรูปเดิมไว้
-        if (req.file) {
-            await removeImageFile(
-                `/uploads/exercises/${req.file.filename}`
-            );
+        // เก็บรูปเดิม และลบเฉพาะรูปใหม่ที่ยังไม่ได้ใช้งาน
+        if (newImagePath && !committed) {
+            await removeImageFile(newImagePath);
         }
 
-        console.error(err);
+        console.error(
+            "Update Exercise Error:",
+            error
+        );
 
-        res.status(500).json({
-            message: "Server Error"
+        return res.status(500).json({
+            message: "Server Error",
         });
     } finally {
         if (client) client.release();
+
+        await cleanupTemporaryImage(req.file);
     }
 };
 
@@ -386,7 +597,6 @@ exports.deleteExercise = async (req, res) => {
         await client.query("BEGIN");
         transactionStarted = true;
 
-        // อ่านข้อมูลก่อนลบ รวมถึง path ของรูปภาพ
         const exerciseResult = await client.query(
             `
             SELECT id, question, expected_output
@@ -402,14 +612,13 @@ exports.deleteExercise = async (req, res) => {
             transactionStarted = false;
 
             return res.status(404).json({
-                message: "Exercise not found"
+                message: "Exercise not found",
             });
         }
 
         const exercise = exerciseResult.rows[0];
         imagePath = exercise.expected_output;
 
-        // บันทึก Activity Log
         await client.query(
             `
             INSERT INTO admin_activities
@@ -425,7 +634,9 @@ exports.deleteExercise = async (req, res) => {
                 "delete",
                 "exercise",
                 exercise.id,
-                `ลบแบบฝึกหัด "${stripHtml(exercise.question)}"`
+                `ลบแบบฝึกหัด "${stripHtml(
+                    exercise.question
+                )}"`,
             ]
         );
 
@@ -440,27 +651,33 @@ exports.deleteExercise = async (req, res) => {
         await client.query("COMMIT");
         transactionStarted = false;
 
-        // ลบไฟล์ภาพหลังจากฐานข้อมูลลบสำเร็จ
+        // ลบรูปเมื่อฐานข้อมูลลบแบบฝึกหัดสำเร็จแล้ว
         if (imagePath) {
             await removeImageFile(imagePath);
         }
 
-        res.json({
-            message: "Exercise deleted successfully"
+        return res.json({
+            message: "Exercise deleted successfully",
         });
-    } catch (err) {
+    } catch (error) {
         if (client && transactionStarted) {
             try {
                 await client.query("ROLLBACK");
-            } catch (rollbackErr) {
-                console.error("Rollback failed:", rollbackErr);
+            } catch (rollbackError) {
+                console.error(
+                    "Rollback failed:",
+                    rollbackError
+                );
             }
         }
 
-        console.error(err);
+        console.error(
+            "Delete Exercise Error:",
+            error
+        );
 
-        res.status(500).json({
-            message: "Server Error"
+        return res.status(500).json({
+            message: "Server Error",
         });
     } finally {
         if (client) client.release();
