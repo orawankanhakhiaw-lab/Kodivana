@@ -1,0 +1,1123 @@
+/* ==========================================================================
+Coding Learning — Admin: Test Cases
+
+Page-specific stylesheet.
+
+IMPORTANT:
+
+* Search / Filter styles are scoped to Test Case components.
+* TestCaseForm styles are kept separate.
+* Dark mode hover must keep table text readable.
+  ========================================================================== */
+
+@import "../theme.css";
+
+/* ==========================================================================
+PAGE CONTAINER
+========================================================================== */
+
+.admin-page-container {
+
+
+min-height: 100vh;
+width: min(1400px, 96vw);
+
+margin: 0 auto;
+
+padding: 3rem 1rem 4rem;
+
+background: var(--navy-deep);
+color: var(--text-primary);
+
+font-family: var(--font-body);
+
+
+}
+
+/* ==========================================================================
+PAGE TITLE
+========================================================================== */
+
+.admin-page-title {
+
+
+font-family: var(--font-mono);
+
+font-size: clamp(1.6rem, 4vw, 2.1rem);
+
+font-weight: 800;
+
+letter-spacing: -0.02em;
+
+margin-bottom: 1.5rem;
+
+
+}
+
+.admin-page-title::before {
+
+
+content: "// ";
+
+color: var(--gold);
+
+font-weight: 700;
+
+
+}
+
+/* ==========================================================================
+FORM PANEL
+========================================================================== */
+
+/*
+IMPORTANT:
+These rules belong only to the TestCase form panel.
+*/
+
+.admin-form-panel {
+
+width: 100%;
+
+box-sizing: border-box;
+
+background: var(--navy-mid);
+
+border: 1px solid var(--steel-blue);
+
+border-radius: 14px;
+
+padding: 1.75rem;
+
+margin-bottom: 2rem;
+
+}
+
+/* ==========================================================================
+FORM
+========================================================================== */
+
+.admin-form-panel form {
+
+display: flex;
+
+flex-direction: column;
+
+gap: 1.25rem;
+
+max-width: 680px;
+
+margin: 0 auto;
+
+text-align: left;
+
+
+}
+
+.admin-form-panel br {
+
+
+display: none;
+
+
+}
+
+.admin-form-panel h1,
+.admin-form-panel h2,
+.admin-form-panel h3 {
+
+
+font-family: var(--font-mono);
+
+text-align: center;
+
+margin-bottom: 0.5rem;
+
+
+}
+
+.admin-form-panel label {
+
+
+display: block;
+
+font-family: var(--font-mono);
+
+font-size: 0.9rem;
+
+font-weight: 600;
+
+color: var(--text-primary);
+
+text-align: left;
+
+margin-bottom: 0.4rem;
+
+
+}
+
+/* ==========================================================================
+FORM INPUTS
+========================================================================== */
+
+.admin-form-panel input,
+.admin-form-panel select,
+.admin-form-panel textarea {
+
+
+display: block;
+
+box-sizing: border-box;
+
+width: 100%;
+
+background: var(--navy-deep);
+
+border: 1px solid var(--steel-blue);
+
+border-radius: 8px;
+
+padding: 0.65rem 0.9rem;
+
+color: var(--text-primary);
+
+font-family: var(--font-body);
+
+font-size: 0.95rem;
+
+transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+
+
+}
+
+.admin-form-panel textarea {
+
+
+min-height: 140px;
+
+resize: vertical;
+
+font-family: var(--font-mono);
+
+line-height: 1.6;
+
+
+}
+
+.admin-form-panel input:focus,
+.admin-form-panel select:focus,
+.admin-form-panel textarea:focus {
+
+
+outline: none;
+
+border-color: var(--gold);
+
+box-shadow:
+    0 0 0 3px rgba(255, 215, 0, 0.15);
+
+
+}
+
+.admin-form-panel select {
+
+
+appearance: auto;
+
+cursor: pointer;
+
+
+}
+
+/* ==========================================================================
+FORM BUTTON
+========================================================================== */
+
+.admin-form-panel button {
+
+
+align-self: flex-start;
+
+font-family: var(--font-mono);
+
+font-weight: 600;
+
+font-size: 0.95rem;
+
+color: var(--navy-deep);
+
+background: var(--gold);
+
+border: 1px solid var(--gold);
+
+border-radius: 8px;
+
+padding: 0.65rem 1.6rem;
+
+cursor: pointer;
+
+transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+
+
+}
+
+.admin-form-panel button:hover {
+
+
+background: var(--gold-dim);
+
+transform: translateY(-2px);
+
+
+}
+
+/* ==========================================================================
+TEST CASE TABLE CONTAINER
+========================================================================== */
+
+.testcase-table-container {
+
+
+width: 100%;
+
+box-sizing: border-box;
+
+
+}
+
+/* ==========================================================================
+SEARCH / FILTER TOOLBAR
+========================================================================== */
+
+.testcase-table-toolbar {
+
+
+display: flex;
+
+align-items: center;
+
+justify-content: space-between;
+
+gap: 16px;
+
+width: 100%;
+
+margin-bottom: 14px;
+
+
+}
+
+/* ==========================================================================
+SEARCH
+========================================================================== */
+
+.testcase-search {
+
+
+flex: 1;
+
+min-width: 220px;
+
+
+}
+
+.testcase-search input {
+
+
+display: block;
+
+width: 100%;
+
+min-height: 42px;
+
+box-sizing: border-box;
+
+padding: 10px 14px;
+
+border: 1px solid var(--steel-blue);
+
+border-radius: 8px;
+
+outline: none;
+
+background: var(--navy-deep);
+
+color: var(--text-primary);
+
+font-family: var(--font-body);
+
+font-size: 0.85rem;
+
+transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+
+
+}
+
+.testcase-search input::placeholder {
+
+
+color: var(--text-secondary);
+
+opacity: 0.7;
+
+
+}
+
+.testcase-search input:focus {
+
+
+outline: none;
+
+border-color: #3b82f6;
+
+background: var(--navy-deep);
+
+color: var(--text-primary);
+
+box-shadow:
+    0 0 0 3px rgba(59, 130, 246, 0.12);
+
+
+}
+
+/* ==========================================================================
+LANGUAGE FILTER
+========================================================================== */
+
+.testcase-language-filter {
+
+
+display: flex;
+
+align-items: center;
+
+gap: 6px;
+
+flex-shrink: 0;
+
+}
+
+.testcase-language-filter button {
+
+
+min-height: 38px;
+
+padding: 7px 13px;
+
+border: 1px solid var(--steel-blue);
+
+border-radius: 7px;
+
+background: var(--navy-mid);
+
+color: var(--text-secondary);
+
+font-family: var(--font-body);
+
+font-size: 0.72rem;
+
+font-weight: 700;
+
+cursor: pointer;
+
+transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+
+
+}
+
+.testcase-language-filter button:hover {
+
+
+border-color: #3b82f6;
+
+background: rgba(59, 130, 246, 0.12);
+
+color: #ffffff;
+
+transform: translateY(-1px);
+
+
+}
+
+.testcase-language-filter button:active {
+
+
+transform: translateY(0);
+
+
+}
+
+.testcase-language-filter button.active {
+
+
+border-color: #2563eb;
+
+background: #2563eb;
+
+color: #ffffff;
+
+
+}
+
+/* ==========================================================================
+FILTER RESULT
+========================================================================== */
+
+.testcase-filter-result {
+
+
+display: flex;
+
+align-items: center;
+
+justify-content: space-between;
+
+gap: 12px;
+
+margin-bottom: 14px;
+
+color: var(--text-secondary);
+
+font-size: 0.72rem;
+
+
+}
+
+.testcase-filter-result strong {
+
+
+color: var(--text-primary);
+
+font-weight: 700;
+
+
+}
+
+/* ==========================================================================
+TABLE PANEL
+========================================================================== */
+
+.admin-table-panel {
+
+width: 100%;
+
+box-sizing: border-box;
+
+background: var(--navy-mid);
+
+border: 1px solid var(--steel-blue);
+
+border-radius: 14px;
+
+padding: 1.75rem;
+
+margin-bottom: 2rem;
+
+
+}
+
+/* ==========================================================================
+TABLE WRAPPER
+========================================================================== */
+
+.admin-table-wrapper {
+
+width: 100%;
+
+overflow-x: auto;
+
+border-radius: 10px;
+
+}
+
+/* ==========================================================================
+TABLE
+========================================================================== */
+
+.admin-table-wrapper table {
+
+width: 100%;
+
+min-width: 1000px;
+
+border-collapse: collapse;
+
+table-layout: auto;
+
+font-family: var(--font-body);
+
+color: var(--text-primary);
+
+background: var(--navy-mid);
+
+}
+
+/* ==========================================================================
+TABLE HEADER
+========================================================================== */
+
+.admin-table-wrapper th {
+
+padding: 13px 14px;
+
+border-bottom: 1px solid var(--steel-blue);
+
+background: var(--navy-deep);
+
+color: var(--text-primary);
+
+text-align: left;
+
+font-family: var(--font-mono);
+
+font-size: 0.72rem;
+
+font-weight: 800;
+
+white-space: nowrap;
+
+}
+
+/* ==========================================================================
+TABLE BODY
+========================================================================== */
+
+.admin-table-wrapper td {
+
+padding: 13px 14px;
+
+border-bottom: 1px solid var(--steel-blue);
+
+background: var(--navy-mid);
+
+color: var(--text-secondary);
+
+text-align: left;
+
+font-size: 0.78rem;
+
+vertical-align: middle;
+
+transition:
+    background 0.15s ease,
+    color 0.15s ease;
+
+}
+
+/* ==========================================================================
+TABLE ROW
+========================================================================== */
+
+.admin-table-wrapper tbody tr {
+
+transition:
+    background 0.15s ease;
+
+}
+
+/* ==========================================================================
+TABLE HOVER
+
+IMPORTANT:
+Keep text bright enough to remain readable in dark mode.
+========================================================================== */
+
+.admin-table-wrapper tbody tr:hover td {
+background: rgba(59, 130, 246, 0.10);
+
+color: #f1f5f9;
+
+}
+
+/* Make important table values stay bright on hover */
+
+.admin-table-wrapper tbody tr:hover td:nth-child(1),
+.admin-table-wrapper tbody tr:hover td:nth-child(2),
+.admin-table-wrapper tbody tr:hover td:nth-child(3),
+.admin-table-wrapper tbody tr:hover td:nth-child(4),
+.admin-table-wrapper tbody tr:hover td:nth-child(5),
+.admin-table-wrapper tbody tr:hover td:nth-child(6) {
+
+color: #f1f5f9;
+
+}
+
+/* Last row */
+
+.admin-table-wrapper tbody tr:last-child td {
+
+border-bottom: none;
+
+}
+
+/* ==========================================================================
+TABLE COLUMN WIDTH
+========================================================================== */
+
+.admin-table-wrapper th:nth-child(1),
+.admin-table-wrapper td:nth-child(1) {
+
+width: 55px;
+
+}
+
+.admin-table-wrapper th:nth-child(2),
+.admin-table-wrapper td:nth-child(2) {
+
+min-width: 150px;
+
+}
+
+.admin-table-wrapper th:nth-child(3),
+.admin-table-wrapper td:nth-child(3) {
+
+min-width: 100px;
+
+}
+
+.admin-table-wrapper th:nth-child(4),
+.admin-table-wrapper td:nth-child(4) {
+
+min-width: 200px;
+
+}
+
+.admin-table-wrapper th:nth-child(5),
+.admin-table-wrapper td:nth-child(5) {
+
+min-width: 120px;
+
+}
+
+.admin-table-wrapper th:nth-child(6),
+.admin-table-wrapper td:nth-child(6) {
+min-width: 280px;
+
+}
+
+.admin-table-wrapper th:nth-child(7),
+.admin-table-wrapper td:nth-child(7) {
+
+width: 150px;
+
+}
+
+/* ==========================================================================
+QUESTION
+========================================================================== */
+
+.testcase-question {
+
+min-width: 200px;
+
+max-width: 360px;
+
+overflow-wrap: anywhere;
+
+line-height: 1.55;
+
+}
+
+/* ==========================================================================
+RULE TYPE
+========================================================================== */
+
+.testcase-rule-type {
+
+font-family: var(--font-mono);
+
+font-size: 0.7rem;
+
+white-space: nowrap;
+
+}
+
+/* ==========================================================================
+ERROR MESSAGE
+========================================================================== */
+
+.testcase-error-message {
+
+max-width: 420px;
+
+overflow-wrap: anywhere;
+
+line-height: 1.55;
+
+}
+
+/* ==========================================================================
+LANGUAGE BADGE
+========================================================================== */
+
+.testcase-language {
+
+display: inline-flex;
+
+align-items: center;
+
+justify-content: center;
+
+min-width: 68px;
+
+padding: 4px 9px;
+
+border-radius: 999px;
+
+font-family: var(--font-mono);
+
+font-size: 0.65rem;
+
+font-weight: 700;
+
+line-height: 1.2;
+
+white-space: nowrap;
+
+}
+
+/* HTML */
+
+.testcase-language--html {
+
+background: rgba(249, 115, 22, 0.14);
+
+border: 1px solid rgba(249, 115, 22, 0.35);
+
+color: #fb923c;
+
+}
+
+/* CSS */
+
+.testcase-language--css {
+
+background: rgba(59, 130, 246, 0.14);
+
+border: 1px solid rgba(59, 130, 246, 0.35);
+
+color: #60a5fa;
+
+}
+
+/* JavaScript */
+
+.testcase-language--javascript {
+
+
+background: rgba(234, 179, 8, 0.14);
+
+border: 1px solid rgba(234, 179, 8, 0.35);
+
+color: #facc15;
+
+}
+
+/* ==========================================================================
+ACTION BUTTONS
+========================================================================== */
+
+.testcase-actions {
+
+white-space: nowrap;
+
+}
+
+.testcase-actions button {
+
+border-radius: 6px;
+
+padding: 6px 10px;
+
+margin-right: 6px;
+
+font-family: var(--font-body);
+
+font-size: 0.68rem;
+
+font-weight: 700;
+
+cursor: pointer;
+
+transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+
+}
+
+.testcase-actions button:last-child {
+
+margin-right: 0;
+
+}
+
+.testcase-actions button:hover {
+
+transform: translateY(-1px);
+
+}
+
+.testcase-actions button:active {
+
+transform: translateY(0);
+
+}
+
+.testcase-actions button:focus-visible {
+
+outline: 2px solid #3b82f6;
+
+outline-offset: 2px;
+
+}
+
+/* ==========================================================================
+EDIT BUTTON
+========================================================================== */
+
+.testcase-actions .admin-table-btn--edit {
+
+
+border: 1px solid rgba(59, 130, 246, 0.35);
+
+background: rgba(59, 130, 246, 0.10);
+
+color: #60a5fa;
+
+
+}
+
+.testcase-actions .admin-table-btn--edit:hover {
+
+
+border-color: rgba(59, 130, 246, 0.6);
+
+background: rgba(59, 130, 246, 0.20);
+
+color: #bfdbfe;
+
+}
+
+/* ==========================================================================
+DELETE BUTTON
+========================================================================== */
+
+.testcase-actions .admin-table-btn--delete {
+
+
+border: 1px solid rgba(239, 68, 68, 0.35);
+
+background: rgba(239, 68, 68, 0.10);
+
+color: #f87171;
+
+}
+
+.testcase-actions .admin-table-btn--delete:hover {
+
+border-color: rgba(239, 68, 68, 0.6);
+
+background: rgba(239, 68, 68, 0.20);
+
+color: #fecaca;
+
+}
+
+/* ==========================================================================
+EMPTY TABLE
+========================================================================== */
+
+.testcase-empty {
+
+
+padding: 36px 20px !important;
+
+text-align: center !important;
+
+color: var(--text-secondary) !important;
+
+font-size: 0.78rem;
+
+background: var(--navy-mid) !important;
+
+
+}
+
+/* ==========================================================================
+RESPONSIVE — TABLE / TOOLBAR
+========================================================================== */
+
+@media (max-width: 900px) {
+
+
+.testcase-table-toolbar {
+
+    flex-direction: column;
+
+    align-items: stretch;
+
+}
+
+.testcase-search {
+
+    width: 100%;
+
+    min-width: 0;
+
+}
+
+.testcase-language-filter {
+
+    width: 100%;
+
+    overflow-x: auto;
+
+}
+
+.testcase-language-filter button {
+
+    flex: 1;
+
+    white-space: nowrap;
+
+}
+
+
+}
+
+/* ==========================================================================
+RESPONSIVE — TABLE
+========================================================================== */
+
+@media (max-width: 768px) {
+
+
+.admin-page-container {
+
+    width: 100%;
+
+    max-width: 100%;
+
+    box-sizing: border-box;
+
+    padding: 2rem 0.75rem 3rem;
+
+}
+
+.admin-form-panel,
+.admin-table-panel {
+
+    padding: 1.25rem;
+
+}
+
+.admin-table-wrapper table {
+
+    min-width: 1000px;
+
+}
+
+
+}
+
+/* ==========================================================================
+RESPONSIVE — SMALL SCREEN
+========================================================================== */
+
+@media (max-width: 600px) {
+
+
+.testcase-language-filter {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    width: 100%;
+
+    overflow-x: visible;
+
+}
+
+.testcase-language-filter button {
+
+    width: 100%;
+
+    flex: none;
+
+}
+
+.testcase-filter-result {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+}
+
+.admin-table-panel {
+
+    overflow-x: auto;
+
+}
+
+.admin-table-wrapper table {
+
+    min-width: 1000px;
+
+}
+
+
+}
+
+/* ==========================================================================
+RESPONSIVE — VERY SMALL SCREEN
+========================================================================== */
+
+@media (max-width: 480px) {
+
+
+.admin-page-container {
+
+    padding: 1.5rem 0.6rem 2.5rem;
+
+}
+
+.admin-page-title {
+
+    font-size: 1.45rem;
+
+}
+
+.admin-form-panel,
+.admin-table-panel {
+
+    padding: 1rem;
+
+    border-radius: 12px;
+
+}
+
+.testcase-language-filter {
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+}
+
+}

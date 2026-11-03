@@ -1,0 +1,29 @@
+# แพ็กเกจที่ติดตั้ง
+node_modules/
+
+# รหัสผ่านและค่าลับ
+.env
+.env.*
+!.env.example
+
+# ไฟล์ build และรายงานทดสอบ
+dist/
+build/
+coverage/
+
+# ไฟล์ log
+*.log
+
+# การตั้งค่าส่วนตัวและไฟล์ระบบ
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ไฟล์สำรองฐานข้อมูล
+*.sql
+*.dump
+*.backup
+
+# รูปภาพที่อัปโหลด: จัดการย้ายแยกจากโค้ด
+backend/uploads/

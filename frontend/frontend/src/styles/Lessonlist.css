@@ -1,0 +1,724 @@
+@import "./theme.css";
+
+/* =========================================================
+   LESSON LIST
+   Theme-aware Coding Learning Design
+========================================================= */
+
+
+/* =========================================================
+   PAGE
+========================================================= */
+
+.lesson-list-container {
+    position: relative;
+
+    width: 100%;
+    min-height: 100vh;
+
+    box-sizing: border-box;
+
+    padding:
+        2rem
+        clamp(1rem, 4vw, 4rem)
+        5rem;
+
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            circle at 50% -10%,
+            var(--glow-1),
+            transparent 42%
+        ),
+        var(--bg-page);
+
+    color: var(--text-primary);
+
+    font-family: var(--font-body);
+
+    transition:
+        background-color 0.25s ease,
+        color 0.25s ease;
+}
+
+
+/* =========================================================
+   BACKGROUND GRID
+========================================================= */
+
+.lesson-list-container::before {
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    background-image:
+        linear-gradient(
+            rgba(140, 0, 255, 0.035) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(140, 0, 255, 0.035) 1px,
+            transparent 1px
+        );
+
+    background-size: 42px 42px;
+
+    mask-image:
+        radial-gradient(
+            ellipse 80% 65% at 50% 0%,
+            black,
+            transparent 85%
+        );
+
+    -webkit-mask-image:
+        radial-gradient(
+            ellipse 80% 65% at 50% 0%,
+            black,
+            transparent 85%
+        );
+
+    pointer-events: none;
+}
+
+
+/* =========================================================
+   BACK BUTTON
+========================================================= */
+
+.lesson-back-button {
+    position: absolute;
+
+    top: 2rem;
+    left: clamp(1rem, 3vw, 2.5rem);
+
+    z-index: 10;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    padding: 0.55rem 0.9rem;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    background: var(--bg-surface-1);
+
+    color: var(--text-secondary);
+
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 500;
+
+    cursor: pointer;
+
+    box-shadow: var(--shadow-card);
+
+    transition:
+        color 0.25s ease,
+        border-color 0.25s ease,
+        background-color 0.25s ease,
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+
+/* Back icon */
+
+.back-icon {
+    font-size: 1rem;
+    line-height: 1;
+
+    transition:
+        transform 0.25s ease;
+}
+
+
+/* Back hover */
+
+.lesson-back-button:hover {
+    color: var(--brand-violet);
+
+    border-color: var(--border-strong);
+
+    background: var(--bg-surface-2);
+
+    transform: translateX(3px);
+
+    box-shadow:
+        0 10px 25px rgba(69, 6, 147, 0.12);
+}
+
+.lesson-back-button:hover .back-icon {
+    transform: translateX(-3px);
+}
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.lesson-list-header {
+    position: relative;
+
+    z-index: 2;
+
+    width: 100%;
+    max-width: 1100px;
+
+    margin:
+        2.8rem
+        auto
+        2.2rem;
+
+    text-align: center;
+
+    animation:
+        lesson-fade-up
+        0.5s
+        cubic-bezier(0.16, 1, 0.3, 1)
+        both;
+}
+
+
+/* =========================================================
+   TITLE
+========================================================= */
+
+.lesson-list-title {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-family: var(--font-display);
+
+    font-size:
+        clamp(
+            2rem,
+            5vw,
+            3rem
+        );
+
+    font-weight: 600;
+
+    letter-spacing: -0.03em;
+
+    line-height: 1.1;
+}
+
+
+/* =========================================================
+   TITLE DIVIDER
+========================================================= */
+
+.lesson-list-divider {
+    width: 52px;
+
+    height: 4px;
+
+    margin:
+        1rem
+        auto
+        0;
+
+    border-radius: var(--radius-pill);
+
+    background: var(--accent-gradient);
+
+    box-shadow:
+        0 0 18px var(--glow-1);
+}
+
+
+/* =========================================================
+   SECTION
+========================================================= */
+
+.lesson-list-section {
+    position: relative;
+
+    z-index: 2;
+
+    width: 100%;
+    max-width: 1100px;
+
+    margin: 0 auto;
+}
+
+
+/* =========================================================
+   LIST
+========================================================= */
+
+.lesson-list {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 0.9rem;
+
+    width: 100%;
+
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+
+/* =========================================================
+   LESSON CARD
+========================================================= */
+
+.lesson-item {
+    position: relative;
+
+    width: 100%;
+
+    overflow: hidden;
+
+    box-sizing: border-box;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius: var(--radius-md);
+
+    background: var(--bg-surface-1);
+
+    opacity: 0;
+
+    animation:
+        lesson-fade-up
+        0.45s
+        cubic-bezier(0.16, 1, 0.3, 1)
+        forwards;
+
+    animation-delay:
+        calc(var(--lesson-index) * 60ms);
+
+    transition:
+        transform 0.35s ease,
+        border-color 0.35s ease,
+        background-color 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+
+/* =========================================================
+   LEFT ACCENT
+========================================================= */
+
+.lesson-item::before {
+    content: "";
+
+    position: absolute;
+
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+
+    width: 3px;
+
+    border-radius:
+        0
+        var(--radius-sm)
+        var(--radius-sm)
+        0;
+
+    background: transparent;
+
+    transition:
+        background 0.35s ease,
+        box-shadow 0.35s ease,
+        top 0.35s ease,
+        bottom 0.35s ease;
+}
+
+
+/* =========================================================
+   SUBTLE GLOW
+========================================================= */
+
+.lesson-item::after {
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    background:
+        radial-gradient(
+            circle at 0% 50%,
+            var(--glow-1),
+            transparent 42%
+        );
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    transition:
+        opacity 0.35s ease;
+}
+
+
+/* =========================================================
+   HOVER
+========================================================= */
+
+.lesson-item:hover {
+    transform: translateY(-3px);
+
+    border-color: var(--border-strong);
+
+    background: var(--bg-surface-1);
+
+    box-shadow:
+        0 14px 35px
+        rgba(69, 6, 147, 0.14);
+}
+
+
+.lesson-item:hover::before {
+    top: 20%;
+    bottom: 20%;
+
+    background:
+        var(--accent-gradient);
+
+    box-shadow:
+        0 0 16px
+        var(--glow-1);
+}
+
+
+.lesson-item:hover::after {
+    opacity: 1;
+}
+
+
+/* =========================================================
+   LINK
+========================================================= */
+
+.lesson-link {
+    position: relative;
+
+    z-index: 1;
+
+    display: flex;
+
+    align-items: center;
+
+    width: 100%;
+
+    min-height: 120px;
+
+    padding:
+        1.3rem
+        clamp(
+            1rem,
+            2.5vw,
+            2rem
+        );
+
+    box-sizing: border-box;
+
+    color: inherit;
+
+    text-decoration: none;
+}
+
+
+/* =========================================================
+   NUMBER
+========================================================= */
+
+.lesson-number {
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 64px;
+    height: 64px;
+
+    margin-right: 1.4rem;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius: var(--radius-sm);
+
+    background: var(--bg-surface-2);
+
+    color: var(--brand-violet);
+
+    font-family: var(--font-mono);
+
+    font-size: 1rem;
+
+    font-weight: 600;
+
+    transition:
+        background-color 0.35s ease,
+        border-color 0.35s ease,
+        color 0.35s ease,
+        transform 0.35s ease;
+}
+
+
+.lesson-item:hover .lesson-number {
+    background: var(--accent-soft);
+
+    border-color: var(--border-strong);
+
+    color: var(--accent-strong);
+
+    transform: scale(1.04);
+}
+
+
+/* =========================================================
+   CONTENT
+========================================================= */
+
+.lesson-content {
+    min-width: 0;
+
+    flex: 1;
+}
+
+
+/* =========================================================
+   LABEL
+========================================================= */
+
+.lesson-label {
+    display: block;
+
+    margin-bottom: 0.35rem;
+
+    color: var(--text-muted);
+
+    font-family: var(--font-display);
+
+    font-size: 0.62rem;
+
+    font-weight: 600;
+
+    letter-spacing: 0.12em;
+}
+
+
+/* =========================================================
+   LESSON TITLE
+========================================================= */
+
+.lesson-content h3 {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-family: var(--font-display);
+
+    font-size:
+        clamp(
+            1rem,
+            2vw,
+            1.15rem
+        );
+
+    font-weight: 600;
+
+    line-height: 1.4;
+
+    transition:
+        color 0.25s ease;
+}
+
+
+.lesson-item:hover .lesson-content h3 {
+    color: var(--brand-violet);
+}
+
+
+/* =========================================================
+   FOCUS
+========================================================= */
+
+.lesson-link:focus-visible {
+    outline:
+        2px solid
+        var(--brand-violet);
+
+    outline-offset: -2px;
+
+    border-radius:
+        var(--radius-md);
+}
+
+
+/* =========================================================
+   ANIMATION
+========================================================= */
+
+@keyframes lesson-fade-up {
+
+    from {
+        opacity: 0;
+
+        transform:
+            translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+
+        transform:
+            translateY(0);
+    }
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .lesson-list-header,
+    .lesson-item {
+        animation: none;
+
+        opacity: 1;
+    }
+
+    .lesson-item,
+    .lesson-item::before,
+    .lesson-item::after,
+    .lesson-number,
+    .lesson-back-button,
+    .back-icon {
+        transition: none;
+    }
+}
+
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 768px) {
+
+    .lesson-list-container {
+        padding:
+            1.5rem
+            1.25rem
+            3rem;
+    }
+
+    .lesson-list-header {
+        margin:
+            2.5rem
+            auto
+            2rem;
+    }
+
+    .lesson-list-section {
+        max-width: 100%;
+    }
+
+    .lesson-link {
+        min-height: 105px;
+    }
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+
+    .lesson-list-container {
+        padding:
+            1.2rem
+            0.8rem
+            2.5rem;
+    }
+
+    .lesson-back-button {
+        top: 1.2rem;
+        left: 0.8rem;
+
+        padding:
+            0.5rem
+            0.75rem;
+
+        font-size: 0.72rem;
+    }
+
+    .lesson-list-header {
+        margin:
+            2.2rem
+            auto
+            1.7rem;
+    }
+
+    .lesson-list-title {
+        font-size: 2rem;
+    }
+
+    .lesson-list {
+        gap: 0.65rem;
+    }
+
+    .lesson-link {
+        min-height: 88px;
+
+        padding:
+            0.8rem
+            0.9rem;
+    }
+
+    .lesson-number {
+        width: 48px;
+        height: 48px;
+
+        margin-right: 0.85rem;
+
+        border-radius: var(--radius-sm);
+
+        font-size: 0.85rem;
+    }
+
+    .lesson-label {
+        margin-bottom: 0.2rem;
+
+        font-size: 0.55rem;
+    }
+
+    .lesson-content h3 {
+        font-size: 0.9rem;
+    }
+
+    .lesson-item:hover {
+        transform:
+            translateY(-2px);
+    }
+}
+.lesson-completed {
+    margin-left: 10px;
+    font-weight: bold;
+}

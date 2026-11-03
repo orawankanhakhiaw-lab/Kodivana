@@ -1,0 +1,730 @@
+/* ==========================================================================
+   Coding Learning — Admin: Lessons
+   Lesson Form + Lesson Table + Search + Language Filter
+   ========================================================================== */
+
+@import "../theme.css";
+
+
+/* ==========================================================================
+   PAGE
+   ========================================================================== */
+
+.admin-page {
+    width: 100%;
+    color: var(--text-primary);
+}
+
+
+/* ==========================================================================
+   LESSON FORM
+   ========================================================================== */
+
+.admin-exercise-form {
+    width: 100%;
+    background: var(--navy-mid);
+    border: 1px solid var(--steel-blue);
+    border-radius: 14px;
+    overflow: hidden;
+    color: var(--text-primary);
+}
+
+.admin-exercise-form__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 1.75rem;
+    border-bottom: 1px solid var(--steel-blue);
+}
+
+.admin-exercise-form__header h2 {
+    margin: 0.3rem 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    color: var(--text-primary);
+}
+
+.admin-exercise-form__header p {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.admin-exercise-form__eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.admin-exercise-form__edit-badge {
+    flex-shrink: 0;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+}
+
+.admin-exercise-form__body {
+    padding: 1.75rem;
+}
+
+
+/* ==========================================================================
+   FORM SECTION
+   ========================================================================== */
+
+.admin-form-section {
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--steel-blue);
+}
+
+.admin-form-section:first-child {
+    padding-top: 0;
+}
+
+.admin-form-section:last-child {
+    border-bottom: none;
+}
+
+.admin-form-section__header {
+    margin-bottom: 1.25rem;
+}
+
+.admin-form-section__header h3 {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+
+.admin-form-section__header p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+
+/* ==========================================================================
+   FORM GRID
+   ========================================================================== */
+
+.admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.admin-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.admin-form-field label {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.admin-form-field label span {
+    margin-left: 0.25rem;
+    color: #f08a8a;
+}
+
+.admin-form-field input,
+.admin-form-field select,
+.admin-form-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.7rem 0.85rem;
+    background: var(--navy-deep);
+    border: 1px solid var(--steel-blue);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.admin-form-field textarea {
+    min-height: 150px;
+    resize: vertical;
+    font-family: var(--font-mono);
+    line-height: 1.6;
+}
+
+.admin-form-field input::placeholder,
+.admin-form-field textarea::placeholder {
+    color: var(--text-muted);
+}
+
+.admin-form-field input:focus,
+.admin-form-field select:focus,
+.admin-form-field textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.12);
+}
+
+
+/* ==========================================================================
+   FORM ACTIONS
+   ========================================================================== */
+
+.admin-exercise-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 1.5rem;
+}
+
+
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
+
+.admin-btn {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.65rem 1.1rem;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.admin-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.admin-btn--primary {
+    color: var(--navy-deep);
+    background: var(--gold);
+    border: 1px solid var(--gold);
+}
+
+.admin-btn--primary:hover:not(:disabled) {
+    background: var(--gold-dim);
+    transform: translateY(-1px);
+}
+
+.admin-btn--secondary {
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid var(--steel-blue);
+}
+
+.admin-btn--secondary:hover:not(:disabled) {
+    color: var(--gold);
+    border-color: var(--gold);
+    background: var(--navy-deep);
+}
+
+
+/* ==========================================================================
+   LESSON TABLE PANEL
+   ========================================================================== */
+
+.admin-table-panel {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--navy-mid);
+    border: 1px solid var(--steel-blue);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin-bottom: 2rem;
+}
+
+
+/* ==========================================================================
+   TABLE HEADER
+   ========================================================================== */
+
+.admin-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.25rem;
+}
+
+.admin-table-eyebrow {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.admin-table-header h2 {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    color: var(--text-primary);
+}
+
+.admin-table-header p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+
+/* ==========================================================================
+   SEARCH
+   ========================================================================== */
+
+.admin-search-wrapper {
+    margin-bottom: 1.25rem;
+}
+
+.admin-search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+}
+
+.admin-search-input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.7rem 0.9rem;
+    background: var(--navy-deep);
+    border: 1px solid var(--steel-blue);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.admin-search-input::placeholder {
+    color: var(--text-muted);
+}
+
+.admin-search-input:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.12);
+}
+
+
+/* ==========================================================================
+   SEARCH BUTTON
+   ========================================================================== */
+
+.admin-search-btn,
+.admin-search-reset {
+    flex-shrink: 0;
+    padding: 0.7rem 1.1rem;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.admin-search-btn {
+    color: var(--navy-deep);
+    background: var(--gold);
+    border: 1px solid var(--gold);
+}
+
+.admin-search-btn:hover {
+    background: var(--gold-dim);
+    transform: translateY(-1px);
+}
+
+.admin-search-reset {
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid var(--steel-blue);
+}
+
+.admin-search-reset:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+    background: var(--navy-deep);
+}
+
+
+/* ==========================================================================
+   TABLE WRAPPER
+   ========================================================================== */
+
+.admin-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--steel-blue);
+    border-radius: 10px;
+}
+
+
+/* ==========================================================================
+   TABLE
+   ========================================================================== */
+
+.admin-table-wrapper table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+}
+
+.admin-table-wrapper th,
+.admin-table-wrapper td {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--steel-blue);
+    vertical-align: middle;
+}
+
+.admin-table-wrapper th {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(2, 44, 67, 0.6);
+}
+
+.admin-table-wrapper td {
+    color: var(--text-primary);
+    background: var(--navy-mid);
+    font-size: 0.9rem;
+}
+
+
+/* ==========================================================================
+   TABLE ROW HOVER
+   ========================================================================== */
+
+.admin-table-wrapper tbody tr {
+    transition: background 0.2s ease;
+}
+
+.admin-table-wrapper tbody tr:hover td {
+    color: var(--text-primary);
+    background: rgba(255, 215, 0, 0.07);
+}
+
+.admin-table-wrapper tbody tr:last-child td {
+    border-bottom: none;
+}
+
+
+/* ==========================================================================
+   LESSON TITLE
+   ========================================================================== */
+
+.lesson-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+
+/* ==========================================================================
+   LANGUAGE BADGE
+   ========================================================================== */
+
+.lesson-language {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.55rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid var(--steel-blue);
+}
+
+.lesson-language--html {
+    color: #f08a8a;
+    border-color: rgba(240, 138, 138, 0.4);
+    background: rgba(240, 138, 138, 0.08);
+}
+
+.lesson-language--css {
+    color: #82c7ff;
+    border-color: rgba(130, 199, 255, 0.4);
+    background: rgba(130, 199, 255, 0.08);
+}
+
+.lesson-language--javascript {
+    color: var(--gold);
+    border-color: rgba(255, 215, 0, 0.4);
+    background: rgba(255, 215, 0, 0.08);
+}
+
+
+/* ==========================================================================
+   ACTIONS
+   ========================================================================== */
+
+.lesson-actions {
+    white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   TABLE BUTTONS
+   ========================================================================== */
+
+.admin-table-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.admin-table-btn--edit {
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid var(--steel-blue);
+}
+
+.admin-table-btn--edit:hover {
+    color: var(--gold);
+    background: var(--navy-deep);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+}
+
+.admin-table-btn--delete {
+    margin-left: 0.5rem;
+    color: #f08a8a;
+    background: transparent;
+    border: 1px solid #c9504f;
+}
+
+.admin-table-btn--delete:hover {
+    color: #f08a8a;
+    background: rgba(201, 80, 79, 0.15);
+    border-color: #f08a8a;
+    transform: translateY(-1px);
+}
+
+.admin-table-btn:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+
+/* ==========================================================================
+   EMPTY RESULT
+   ========================================================================== */
+
+.lesson-empty {
+    padding: 2rem !important;
+    text-align: center !important;
+    color: var(--text-muted) !important;
+}
+
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 900px) {
+
+    .admin-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+
+@media (max-width: 640px) {
+
+    .admin-exercise-form__header {
+        flex-direction: column;
+    }
+
+    .admin-exercise-form__body {
+        padding: 1.25rem;
+    }
+
+    .admin-table-panel {
+        padding: 1.25rem;
+    }
+
+    .admin-search-box {
+        flex-wrap: wrap;
+    }
+
+    .admin-search-input {
+        flex-basis: 100%;
+    }
+
+    .admin-search-btn,
+    .admin-search-reset {
+        flex: 1;
+    }
+
+    .admin-table-wrapper table {
+        min-width: 680px;
+    }
+
+}
+/* ==========================================================================
+   LANGUAGE FILTER
+   ========================================================================== */
+
+.lesson-language-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+    padding: 0.9rem 1rem;
+    background: var(--navy-deep);
+    border: 1px solid var(--steel-blue);
+    border-radius: 10px;
+}
+
+.lesson-filter-label {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.lesson-filter-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.lesson-filter-buttons button {
+    padding: 0.45rem 0.85rem;
+    border-radius: 7px;
+    border: 1px solid var(--steel-blue);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.lesson-filter-buttons button:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(255, 215, 0, 0.06);
+    transform: translateY(-1px);
+}
+
+.lesson-filter-buttons button.active {
+    color: var(--navy-deep);
+    background: var(--gold);
+    border-color: var(--gold);
+}
+
+.lesson-filter-buttons button.active:hover {
+    color: var(--navy-deep);
+    background: var(--gold-dim);
+}
+
+
+/* ==========================================================================
+   FILTER RESULT
+   ========================================================================== */
+
+.lesson-filter-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.lesson-filter-result strong {
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+}
+
+.lesson-filter-clear {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--steel-blue);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.lesson-filter-clear:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+    background: var(--navy-deep);
+}
+.lesson-language-filter {
+    align-items: flex-start;
+    flex-direction: column;
+}
+
+.lesson-filter-buttons {
+    width: 100%;
+}
+
+.lesson-filter-buttons button {
+    flex: 1;
+}
+
+.lesson-filter-result {
+    align-items: flex-start;
+    flex-direction: column;
+}

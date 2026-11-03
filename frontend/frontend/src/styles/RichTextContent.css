@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap');
+/* Shared display rules for saved rich HTML. Import this file in src/main.jsx too. */
+:is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content){overflow-wrap:anywhere;tab-size:4}
+:is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) table{border-collapse:collapse;max-width:100%;table-layout:fixed;margin:12px 0}
+:is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) table.rte-table{width:auto}
+:is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) table :is(td,th){border:1px solid #b2a6c6;padding:8px 11px;min-width:55px;vertical-align:top;overflow-wrap:anywhere}
+:is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) table th{background:#bda8f426;font-weight:600}
+:is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) table :is(td,th)>p{margin:0;min-height:1.5em}
+/* Allow the selected font to survive legacy "one font everywhere" rules. */
+:root :is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) [style*="font-family"] :not([style*="font-family"]){font-family:inherit!important}
+:root :is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) [style*="font-family"][style*="Prompt"]{font-family:'Prompt',sans-serif!important}
+:root :is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) [style*="font-family"][style*="Sarabun"]{font-family:'Sarabun',sans-serif!important}
+:root :is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) [style*="font-family"][style*="Arial"]{font-family:Arial,sans-serif!important}
+:root :is(.lsf-view,.exf-view,.tcf-view,.ld-rich-content,.ex-rich,.rte-content) [style*="font-family"][style*="Tahoma"]{font-family:Tahoma,sans-serif!important}

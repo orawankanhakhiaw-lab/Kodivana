@@ -1,0 +1,239 @@
+/* ==================================================
+   Theme Variables (shared with DashboardHome.css —
+   declared here too so Sidebar works standalone)
+================================================== */
+
+:root {
+
+    --bg-body: #05080e;
+    --bg-sidebar: #0b111c;
+    --bg-card: #0e141f;
+    --bg-card-alt: #111a27;
+
+    --border-color: #202a3a;
+
+    --text-primary: #ffffff;
+    --text-secondary: #8995a8;
+    --text-muted: #64748b;
+
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.10);
+
+    --accent-purple: #a78bfa;
+    --accent-green: #34d399;
+
+}
+
+[data-theme="light"] {
+
+    --bg-body: #f3f5f9;
+    --bg-sidebar: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-alt: #f1f5f9;
+
+    --border-color: #e2e8f0;
+
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+
+    --accent-purple: #7c3aed;
+    --accent-green: #059669;
+
+}
+
+
+/* ==================================================
+   Sidebar
+================================================== */
+
+.admin-sidebar {
+
+    width: 250px;
+
+    background: var(--bg-sidebar);
+    color: var(--text-primary);
+
+    padding: 20px;
+
+    position: relative;
+
+    border-right: 1px solid var(--border-color);
+
+    transition:
+        width 0.3s ease,
+        background 0.2s ease,
+        border-color 0.2s ease;
+
+    box-sizing: border-box;
+
+}
+
+
+.admin-sidebar h2 {
+
+    margin: 4px 0 12px;
+
+    color: var(--text-primary);
+
+    font-size: 20px;
+    font-weight: 800;
+
+    text-align: center;
+
+}
+
+
+.admin-sidebar hr {
+
+    width: 50%;
+    height: 2px;
+
+    margin: 0 auto 22px;
+
+    border: none;
+    border-radius: 2px;
+
+    background: var(--accent);
+
+    opacity: 0.7;
+
+}
+
+
+.sidebar-button {
+
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+
+    margin-bottom: 10px;
+
+    padding: 12px;
+
+    border: none;
+    background: transparent;
+
+    color: var(--text-secondary);
+
+    cursor: pointer;
+
+    border-radius: 8px;
+
+    text-align: left;
+
+    font-size: 13px;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+
+}
+
+.sidebar-button:hover {
+
+    background: var(--bg-card-alt);
+
+    color: var(--text-primary);
+
+}
+
+.sidebar-button.active {
+
+    background: var(--accent-soft);
+
+    color: var(--accent);
+
+}
+
+.sidebar-toggle {
+
+    position: absolute;
+
+    right: -15px;
+
+    top: 40%;
+
+    transform: translateY(-50%);
+
+    cursor: pointer;
+
+    width: 30px;
+    height: 30px;
+
+    border-radius: 50%;
+
+    border: 1px solid var(--border-color);
+
+    background: var(--bg-card-alt);
+
+    color: var(--text-primary);
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+
+}
+
+.sidebar-toggle:hover {
+
+    border-color: var(--accent);
+
+    color: var(--accent);
+
+}
+
+.admin-sidebar.collapsed {
+
+    width: 70px;
+
+}
+
+
+.admin-sidebar.collapsed h2 {
+
+    font-size: 14px;
+
+}
+
+
+.admin-sidebar.collapsed hr {
+
+    width: 70%;
+
+}
+
+
+.admin-sidebar.collapsed .sidebar-button {
+
+    justify-content: center;
+
+}
+
+
+.menu-icon {
+
+    width: 25px;
+    text-align: center;
+    margin-right: 10px;
+
+    font-size: 15px;
+
+}
+
+
+.admin-sidebar.collapsed .menu-icon {
+
+    margin-right: 0;
+
+}

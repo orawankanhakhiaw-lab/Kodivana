@@ -1,0 +1,141 @@
+/* .admin-dashboard {
+    display: flex;
+    min-height: 100vh;
+}
+
+.admin-content {
+
+    flex:1;
+
+    padding:30px;
+
+    background:#f5f6fa;
+
+    transition:all 0.3s ease;
+
+}
+.admin-content-container {
+
+    width:100%;
+
+    max-width:1200px;
+
+    margin:auto;
+
+}
+.admin-page {
+
+    width:100%;
+
+}
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+
+.admin-table th {
+
+    background:#1f2937;
+
+    color:white;
+
+    padding:12px;
+
+    text-align:left;
+
+}
+
+
+.admin-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+
+.admin-table tr:last-child td {
+
+    border-bottom:none;
+
+}
+
+
+.admin-table button {
+
+    padding:6px 12px;
+
+    border-radius:6px;
+
+    border:none;
+
+    cursor:pointer;
+
+}
+.admin-btn {
+
+    padding:8px 14px;
+
+    border:none;
+
+    border-radius:6px;
+
+    cursor:pointer;
+
+    font-size:14px;
+
+}
+
+
+.admin-btn-edit {
+
+    background:#2563eb;
+
+    color:white;
+
+}
+
+
+.admin-btn-delete {
+
+    background:#dc2626;
+
+    color:white;
+
+}
+
+
+.admin-btn:hover {
+
+    opacity:0.85;
+
+}
+@media (max-width: 768px) {
+
+    .admin-content {
+
+        padding: 15px;
+
+    }
+
+    .admin-content-container {
+
+        max-width: 100%;
+
+    }
+
+    .admin-table {
+
+        display: block;
+
+        overflow-x: auto;
+
+        white-space: nowrap;
+
+    }
+
+}
