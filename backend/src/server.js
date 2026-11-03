@@ -85,42 +85,7 @@ app.get("/", (req, res) => {
     res.send("Coding Learning API");
 });
 
-// ==========================================
-// TEST GROQ
-// ==========================================
 
-app.get("/api/test-groq", async (req, res) => {
-    try {
-        const completion = await groq.chat.completions.create({
-            messages: [
-                {
-                    role: "user",
-                    content:
-                        "Hello Llama! Please introduce yourself in one short sentence."
-                }
-            ],
-            model: "qwen/qwen3.8-27b"
-        });
-
-        const message =
-            completion.choices[0]?.message?.content || "";
-
-        console.log("Groq Response:");
-        console.log(message);
-
-        return res.json({
-            success: true,
-            message
-        });
-    } catch (error) {
-        console.error("Groq Error:", error);
-
-        return res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
-});
 
 // ==========================================
 // START SERVER
