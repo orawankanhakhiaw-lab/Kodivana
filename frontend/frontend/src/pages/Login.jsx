@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/apiBase";
 import { useEffect, useRef, useState } from "react";
 
 import AuthShell, { AuthTabs } from "./AuthShell";
@@ -295,9 +296,7 @@ function Login() {
 
     const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000));
 
-    const API = (import.meta.env.VITE_API_URL || (import.meta.env.DEV
-
-        ? 'http://localhost:5000' : 'http://localhost:5000')).replace(/\/+$/, '');
+    const API = API_BASE_URL;
 
     const [theme] = useState(() => {
 

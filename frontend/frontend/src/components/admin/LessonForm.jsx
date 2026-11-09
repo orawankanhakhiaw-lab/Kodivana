@@ -5,6 +5,9 @@ import {
     useState,
 } from "react";
 import { adminFetch } from "../../utils/adminFetch";
+import { API_BASE_URL } from "../../utils/apiBase";
+
+
 // Soft Raised surfaces shared by both lesson sections.
 const FORM_CARD = "lsf-card rounded-[28px] border border-[color:var(--cardline)] bg-[image:var(--card)] shadow-[var(--shadow)]";
 const FORM_STEP = "lsf-step grid size-[34px] shrink-0 place-items-center rounded-[12px] bg-[image:var(--step-fill)] text-sm font-bold text-white shadow-[var(--step-shadow)]";
@@ -271,7 +274,7 @@ function getImageSource(image) {
             return image;
         }
 
-        return `http://localhost:5000/${image.replace(
+        return `${API_BASE_URL}/${image.replace(
             /^\/+/,
             ""
         )}`;
@@ -291,7 +294,7 @@ function getImageSource(image) {
             return image.url;
         }
 
-        return `http://localhost:5000/${image.url.replace(
+        return `${API_BASE_URL}/${image.url.replace(
             /^\/+/,
             ""
         )}`;
@@ -1030,8 +1033,8 @@ function LessonForm({
 
                 const url =
                     isEditing
-                        ? `http://localhost:5000/api/admin/lessons/${editingLesson.id}`
-                        : "http://localhost:5000/api/admin/lessons";
+                        ? `${API_BASE_URL}/api/admin/lessons/${editingLesson.id}`
+                        : `${API_BASE_URL}/api/admin/lessons`;
 
                 const response =
                     await adminFetch(

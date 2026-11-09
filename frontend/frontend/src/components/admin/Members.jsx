@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../utils/apiBase";
 import {
     useEffect,
     useState
@@ -261,7 +262,7 @@ function Members({
             setError("");
 
             const response = await adminFetch(
-                "http://localhost:5000/api/admin/dashboard/users"
+                `${API_BASE_URL}/api/admin/dashboard/users`
             );
 
             if (!response.ok) {
@@ -379,7 +380,7 @@ function Members({
             setEditError("");
 
             const response = await fetch(
-                `http://localhost:5000/api/account/${editingMember.id}/name`,
+                `${API_BASE_URL}/api/account/${editingMember.id}/name`,
                 {
                     method: "PUT",
 
@@ -478,7 +479,7 @@ function Members({
             setDeleteLoading(true);
             setDeleteError("");
             const response = await adminFetch(
-                `http://localhost:5000/api/admin/dashboard/users/${deletingMember.id}`,
+                `${API_BASE_URL}/api/admin/dashboard/users/${deletingMember.id}`,
                 { method: "DELETE" }
             );
 

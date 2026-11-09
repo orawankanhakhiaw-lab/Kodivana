@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/apiBase";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthShell, { AuthTabs } from "./AuthShell";
@@ -75,7 +76,7 @@ const I = {
         </>
     ),
 };
-const API = "http://localhost:5000/api/auth";
+const API = `${API_BASE_URL}/api/auth`;
 const decorTokens = ["function()", "const", "<div>", "{ }", "return", "</>", "let", "async"];
 /* ---------- Left illustration ---------- */
 function RegisterIllustration() {

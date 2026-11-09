@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "./utils/apiBase";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./styles/RichTextContent.css";
@@ -14,7 +15,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import UserHome from "./pages/UserHome";
 import Account from "./pages/Account";
-
+const API = API_BASE_URL;
 function UserHomeRoute() {
     let user;
 
@@ -45,7 +46,7 @@ function AdminRoute() {
 
         const controller = new AbortController();
 
-        fetch("http://localhost:5000/api/admin/session", {
+        fetch(`${API}/api/admin/session`, {
             headers: { Authorization: `Bearer ${token}` },
             signal: controller.signal
         })
@@ -108,7 +109,7 @@ function App() {
                 }
 
                 await fetch(
-                    "http://localhost:5000/api/auth/heartbeat",
+                    `${API}/api/auth/heartbeat`,
                     {
                         method: "POST",
 

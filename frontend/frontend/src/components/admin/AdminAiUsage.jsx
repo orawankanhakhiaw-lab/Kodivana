@@ -1,7 +1,8 @@
 
 import { useEffect, useRef, useState } from "react";
+import { API_BASE_URL } from "../../utils/apiBase";
 
-const API_URL = "http://localhost:5000/api/admin/ai-usage";
+const API_URL = `${API_BASE_URL}/api/admin/ai-usage`;
 const MODELS = [
     { category: "basic", title: "Basic", model: "openai/gpt-oss-20b", provider: "Groq", color: "#8b5cf6", badge: "bg-violet-500/10 text-violet-500" },
     { category: "challenge", title: "Challenge", model: "qwen/qwen3.8-27b", provider: "Groq", color: "#f97316", badge: "bg-orange-500/10 text-orange-500" },

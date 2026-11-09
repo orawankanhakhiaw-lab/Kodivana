@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AdminIcon } from "./Sidebar";
 import { adminFetch } from "../../utils/adminFetch";
+import { API_BASE_URL } from "../../utils/apiBase";
 
-const API = "http://localhost:5000";
+const API = API_BASE_URL;
 const cardClass = "min-w-0 rounded-3xl bg-[var(--ka-card)] p-5 shadow-[var(--ka-shadow)] transition-colors sm:p-[22px]";
 const smallButton = "inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[var(--ka-accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--ka-accent)] transition-colors hover:bg-[var(--ka-soft)] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--ka-accent)]";
 const languages = [

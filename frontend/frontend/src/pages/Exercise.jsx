@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/apiBase";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Editor from "@monaco-editor/react";
@@ -277,7 +278,7 @@ const expectedOutputImage =
     exercise.expected_output.trim()
         ? exercise.expected_output.startsWith("http")
             ? exercise.expected_output
-            : `http://localhost:5000/${exercise.expected_output.replace(
+            : `${API_BASE_URL}/${exercise.expected_output.replace(
                   /^\/+/,
                   ""
               )}`
@@ -327,7 +328,7 @@ const expectedOutputImage =
         const token = localStorage.getItem("token");
         if (!token) return;
         try {
-            const response = await fetch("http://localhost:5000/api/ai/quota", {
+            const response = await fetch(`${API_BASE_URL}/api/ai/quota`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (!response.ok) throw new Error("โหลดโควต้าไม่สำเร็จ");
@@ -345,7 +346,7 @@ const expectedOutputImage =
         const poll = async () => {
             try {
                 const token = localStorage.getItem("token");
-                const response = await fetch(`http://localhost:5000/api/submit/ai/${aiRequestId}`, {
+                const response = await fetch(`${API_BASE_URL}/api/submit/ai/${aiRequestId}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 if (response.status === 404) {
@@ -378,7 +379,7 @@ const expectedOutputImage =
         setAiError("");
         const version = submissionVersionRef.current;
         try {
-            const response = await fetch("http://localhost:5000/api/submit/ai", {
+            const response = await fetch(`${API_BASE_URL}/api/submit/ai`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
                 body: JSON.stringify({ exercise_id: exercise.id, submissionId })
@@ -400,7 +401,7 @@ const expectedOutputImage =
         const version = submissionVersionRef.current;
         try {
             const token = localStorage.getItem("token");
-            const response = await fetch(`http://localhost:5000/api/submit/ai/${aiRequestId}/retry`, {
+            const response = await fetch(`${API_BASE_URL}/api/submit/ai/${aiRequestId}/retry`, {
                 method: "POST", headers: { Authorization: `Bearer ${token}` }
             });
             const data = await response.json();
@@ -612,7 +613,7 @@ const expectedOutputImage =
         const loadExercise = async () => {
             try {
                 const response = await fetch(
-                    `http://localhost:5000/api/exercises/${id}`
+                    `${API_BASE_URL}/api/exercises/${id}`
                 );
 
                 const data = await response.json();
@@ -703,7 +704,7 @@ const expectedOutputImage =
                 if (data.lesson_id) {
                     try {
                         const lessonResponse = await fetch(
-                            `http://localhost:5000/api/lessons/${data.lesson_id}`
+                            `${API_BASE_URL}/api/lessons/${data.lesson_id}`
                         );
 
                         const currentLesson = await lessonResponse.json();
@@ -712,7 +713,7 @@ const expectedOutputImage =
 
                         if (currentLesson.category_id) {
                             const lessonsResponse = await fetch(
-                                `http://localhost:5000/api/categories/${currentLesson.category_id}/lessons`
+                                `${API_BASE_URL}/api/categories/${currentLesson.category_id}/lessons`
                             );
 
                             const lessons = await lessonsResponse.json();
@@ -741,7 +742,7 @@ const expectedOutputImage =
                     /* ================= LOAD SAME LESSON EXERCISES ================= */
                     try {
                         const exercisesResponse = await fetch(
-                            `http://localhost:5000/api/lessons/${data.lesson_id}/exercises`
+                            `${API_BASE_URL}/api/lessons/${data.lesson_id}/exercises`
                         );
 
                         const exercisesData = await exercisesResponse.json();
@@ -783,7 +784,7 @@ const expectedOutputImage =
         const loadProgress = async () => {
             try {
                 const response = await fetch(
-                    `http://localhost:5000/api/progress/${user.id}`
+                    `${API_BASE_URL}/api/progress/${user.id}`
                 );
 
                 const data = await response.json();
@@ -1102,7 +1103,7 @@ if (!token) {
     return;
 }
 
-            const response = await fetch("http://localhost:5000/api/submit", {
+            const response = await fetch(`${API_BASE_URL}/api/submit`, {
     method: "POST",
     headers: {
         "Content-Type": "application/json",
@@ -1185,7 +1186,7 @@ if (!token) {
                 /* โหลด progress ล่าสุดเพื่อเช็กว่าผ่านครบทุกข้อใน Lesson หรือยัง */
                 try {
                     const progressResponse = await fetch(
-                        `http://localhost:5000/api/progress/${user?.id}`
+                        `${API_BASE_URL}/api/progress/${user?.id}`
                     );
 
                     const progressData = await progressResponse.json();
@@ -1283,7 +1284,7 @@ if (!token) {
         setChatLoading(true);
 
         try {
-            const response = await fetch("http://localhost:5000/api/ai/chat", {
+            const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
                 method: "POST",
                 headers: {
     "Content-Type": "application/json",
@@ -1367,7 +1368,7 @@ if (!token) {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/progress/${user.id}`
+                `${API_BASE_URL}/api/progress/${user.id}`
             );
 
             const data = await response.json();

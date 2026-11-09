@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE_URL } from "../../../utils/apiBase";
 
 function ExerciseDetail({ language }) {
 
@@ -7,7 +8,7 @@ function ExerciseDetail({ language }) {
     useEffect(() => {
 
         fetch(
-            `http://localhost:5000/api/admin/dashboard/exercises/${language}`
+            `${API_BASE_URL}/api/admin/dashboard/exercises/${language}`
         )
             .then(res => res.json())
             .then(data => {

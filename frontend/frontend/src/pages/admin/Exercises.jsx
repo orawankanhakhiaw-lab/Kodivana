@@ -1,4 +1,5 @@
 
+import { API_BASE_URL } from "../../utils/apiBase";
 import { useEffect, useId, useState } from "react";
 import ExerciseForm from "../../components/admin/ExerciseForm";
 import ExerciseTable from "../../components/admin/ExerciseTable";
@@ -30,7 +31,7 @@ function Exercises({
     const setEditingExercise = embedded ? parentSetEditingExercise : setOwnEditingExercise;
 
     const loadOwnExercises = async () => {
-        const response = await adminFetch("http://localhost:5000/api/admin/exercises");
+        const response = await adminFetch(`${API_BASE_URL}/api/admin/exercises`);
         if (!response.ok) throw new Error("ไม่สามารถโหลดแบบฝึกหัดได้");
         const data = await response.json();
         setOwnExercises(data);
@@ -44,8 +45,8 @@ function Exercises({
             try {
                 setLoading(true);
                 const [lessonResponse, exerciseResponse] = await Promise.all([
-                    adminFetch("http://localhost:5000/api/admin/lessons"),
-                    adminFetch("http://localhost:5000/api/admin/exercises"),
+                    adminFetch(`${API_BASE_URL}/api/admin/lessons`),
+                    adminFetch(`${API_BASE_URL}/api/admin/exercises`),
                 ]);
                 if (!lessonResponse.ok || !exerciseResponse.ok) throw new Error("ไม่สามารถโหลดข้อมูลแบบฝึกหัดได้");
                 const [lessonData, exerciseData] = await Promise.all([lessonResponse.json(), exerciseResponse.json()]);
@@ -87,7 +88,7 @@ function Exercises({
         const question = (text.textContent || "").replace(/\s+/g, " ").trim();
         if (!window.confirm(`คุณต้องการลบแบบฝึกหัด "${question}" ใช่หรือไม่?`)) return;
         try {
-            const response = await adminFetch(`http://localhost:5000/api/admin/exercises/${id}`, { method: "DELETE" });
+            const response = await adminFetch(`${API_BASE_URL}/api/admin/exercises/${id}`, { method: "DELETE" });
             if (!response.ok) throw new Error("ไม่สามารถลบแบบฝึกหัดได้");
             await loadOwnExercises();
             window.alert("ลบแบบฝึกหัดเรียบร้อยแล้ว");

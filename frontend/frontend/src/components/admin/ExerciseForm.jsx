@@ -6,6 +6,7 @@ import {
     useState
 } from "react";
 import { adminFetch } from "../../utils/adminFetch";
+import { API_BASE_URL } from "../../utils/apiBase";
 
 const FORM_CARD = "exf-card rounded-[28px] border border-[color:var(--cardline)] bg-[image:var(--card)] shadow-[var(--shadow)]";
 const FORM_STEP = "exf-step grid size-[34px] shrink-0 place-items-center rounded-[12px] bg-[image:var(--step-fill)] text-sm font-bold text-white shadow-[var(--step-shadow)]";
@@ -977,7 +978,7 @@ const resetForm = () => {
     ) {
         return path.startsWith("http")
             ? path
-            : `http://localhost:5000${path}`;
+            : `${API_BASE_URL}${path}`;
     }
 
     return "";
@@ -1008,14 +1009,14 @@ const currentExpectedOutputImageUrl =
                 setSaving(true);
 
                 let url =
-                    "http://localhost:5000/api/admin/exercises";
+                    `${API_BASE_URL}/api/admin/exercises`;
 
                 let method = "POST";
 
                 if (editingExercise) {
 
                     url =
-                        `http://localhost:5000/api/admin/exercises/${editingExercise.id}`;
+                        `${API_BASE_URL}/api/admin/exercises/${editingExercise.id}`;
 
                     method = "PUT";
 
@@ -1568,7 +1569,7 @@ const response = await adminFetch(url, {
 
             const oldImageUrl = oldPath.startsWith("http")
                 ? oldPath
-                : `http://localhost:5000${oldPath}`;
+                : `${API_BASE_URL}${oldPath}`;
 
             const previewUrl =
                 imagePreviewUrl ||

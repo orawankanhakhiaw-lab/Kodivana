@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/apiBase";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -79,8 +80,6 @@ const [isDeletingImage, setIsDeletingImage] = useState(false);
 
 const fileInputRef = useRef(null);
 
-const API_BASE_URL = "http://localhost:5000";
-
     /* ================= THEME ================= */
     const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
     const isDark = theme === "dark";
@@ -118,7 +117,7 @@ const API_BASE_URL = "http://localhost:5000";
             // -------------------------------------------------
 
             const response = await fetch(
-                `http://localhost:5000/api/account/${user.id}/name`,
+                `${API_BASE_URL}/api/account/${user.id}/name`,
                 {
                     method: "PUT",
 
@@ -336,7 +335,7 @@ const handleDeleteProfileImage = async () => {
                     <aside className="hp-card hp-profile">
                         <div className="hp-avatar">
                             {profileImage ? (
-                                <img src={`${API_BASE_URL}${profileImage}`} alt="รูปโปรไฟล์" />
+                                <img src={/^https?:\/\//i.test(profileImage) ? profileImage : `${API_BASE_URL}/${profileImage.replace(/^\/+/, "")}`} alt="รูปโปรไฟล์" />
                             ) : (
                                 <Icon size={58}>{I.user}</Icon>
                             )}

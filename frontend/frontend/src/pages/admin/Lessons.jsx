@@ -1,4 +1,5 @@
 
+import { API_BASE_URL } from "../../utils/apiBase";
 import { useEffect, useId, useState } from "react";
 import LessonForm from "../../components/admin/LessonForm";
 import LessonTable from "../../components/admin/LessonTable";
@@ -27,7 +28,7 @@ function Lessons({
     const setEditingLesson = embedded ? parentSetEditingLesson : setOwnEditingLesson;
 
     const loadOwnLessons = async () => {
-        const response = await adminFetch("http://localhost:5000/api/admin/lessons");
+        const response = await adminFetch(`${API_BASE_URL}/api/admin/lessons`);
         if (!response.ok) throw new Error("ไม่สามารถโหลดบทเรียนได้");
         const data = await response.json();
         setOwnLessons(Array.isArray(data) ? data : []);
@@ -41,8 +42,8 @@ function Lessons({
             try {
                 setLoading(true);
                 const [lessonResponse, categoryResponse] = await Promise.all([
-                    adminFetch("http://localhost:5000/api/admin/lessons"),
-                    fetch("http://localhost:5000/api/categories"),
+                    adminFetch(`${API_BASE_URL}/api/admin/lessons`),
+                    fetch(`${API_BASE_URL}/api/categories`),
                 ]);
                 if (!lessonResponse.ok || !categoryResponse.ok) throw new Error("ไม่สามารถโหลดข้อมูลบทเรียนได้");
                 const [lessonData, categoryData] = await Promise.all([lessonResponse.json(), categoryResponse.json()]);
@@ -86,7 +87,7 @@ function Lessons({
         const lesson = lessons.find(item => String(item.id) === String(id));
         if (!window.confirm(`คุณต้องการลบบทเรียน "${lesson?.title || ""}" ใช่หรือไม่?`)) return;
         try {
-            const response = await adminFetch(`http://localhost:5000/api/admin/lessons/${id}`, { method: "DELETE" });
+            const response = await adminFetch(`${API_BASE_URL}/api/admin/lessons/${id}`, { method: "DELETE" });
             if (!response.ok) throw new Error("ไม่สามารถลบบทเรียนได้");
             await loadOwnLessons();
         } catch (err) {

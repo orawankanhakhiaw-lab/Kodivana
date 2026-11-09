@@ -1,4 +1,5 @@
 
+import { API_BASE_URL } from "../utils/apiBase";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import Editor from "@monaco-editor/react";
@@ -51,7 +52,7 @@ const I = {
         </>
     ),
 };
-const API = "http://localhost:5000";
+const API = API_BASE_URL;
 const categoryNames = { 1: "HTML", 2: "CSS", 3: "JavaScript" };
 function installExampleConsole(source, runSource, config) {
     let promptIndex = 0;
@@ -134,7 +135,8 @@ function installExampleConsole(source, runSource, config) {
 const previewDocument = (source, categoryId, exampleHtml = "", config = { token: "", answers: [], events: [] }) => {
     const code = String(source || "");
     const safeString = JSON.stringify(code).replace(/</g, "\\u003c");
-    const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src http: https: data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri https://codelab-api-b0no.onrender.com"><base href="https://codelab-api-b0no.onrender.com/"><script>document.addEventListener('click',function(event){const anchor=event.target.closest?.('a[href]');if(!anchor||event.defaultPrevented||anchor.hasAttribute('download'))return;const raw=anchor.getAttribute('href').trim();if(!raw||raw.startsWith('#'))return;let url;try{url=new URL(raw,document.baseURI)}catch{return}if(!['http:','https:'].includes(url.protocol))return;anchor.target='_blank';anchor.rel='noopener noreferrer';},true);</script><script>window.alert=function(message){const previous=document.activeElement;const box=document.createElement('dialog');const text=document.createElement('p');const ok=document.createElement('button');text.textContent=String(message);ok.textContent='ตกลง';box.style.cssText='max-width: min(360px,80vw);padding:24px;border:1px solid #555;border-radius:14px;background:#fff;color:#202020;font:16px/1.6 sans-serif;overflow-wrap:anywhere';ok.style.cssText='padding:8px 22px;cursor:pointer';box.append(text,ok);document.body.appendChild(box);const close=()=>{box.close();box.remove();previous?.focus()};ok.onclick=close;box.addEventListener('cancel',event=>{event.preventDefault();close()});box.showModal();ok.focus()};</script>`;
+    const previewOrigin = new URL(API || window.location.origin).origin;
+    const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src http: https: data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri ${previewOrigin}"><base href="${previewOrigin}/"><script>document.addEventListener('click',function(event){const anchor=event.target.closest?.('a[href]');if(!anchor||event.defaultPrevented||anchor.hasAttribute('download'))return;const raw=anchor.getAttribute('href').trim();if(!raw||raw.startsWith('#'))return;let url;try{url=new URL(raw,document.baseURI)}catch{return}if(!['http:','https:'].includes(url.protocol))return;anchor.target='_blank';anchor.rel='noopener noreferrer';},true);</script><script>window.alert=function(message){const previous=document.activeElement;const box=document.createElement('dialog');const text=document.createElement('p');const ok=document.createElement('button');text.textContent=String(message);ok.textContent='ตกลง';box.style.cssText='max-width: min(360px,80vw);padding:24px;border:1px solid #555;border-radius:14px;background:#fff;color:#202020;font:16px/1.6 sans-serif;overflow-wrap:anywhere';ok.style.cssText='padding:8px 22px;cursor:pointer';box.append(text,ok);document.body.appendChild(box);const close=()=>{box.close();box.remove();previous?.focus()};ok.onclick=close;box.addEventListener('cancel',event=>{event.preventDefault();close()});box.showModal();ok.focus()};</script>`;
     if (Number(categoryId) === 2) {
         const html = String(exampleHtml || "");
         if (!html.trim()) return "";

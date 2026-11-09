@@ -1,4 +1,5 @@
 
+import { API_BASE_URL } from "../../utils/apiBase";
 import RichTextEditor from "./RichTextEditor";
 import {
     useEffect,
@@ -917,7 +918,7 @@ function TestCaseForm({
         const controller = new AbortController();
         const load = async () => {
             try {
-                const response = await adminFetch("http://localhost:5000/api/admin/testcases", { signal: controller.signal });
+                const response = await adminFetch(`${API_BASE_URL}/api/admin/testcases`, { signal: controller.signal });
                 if (!response.ok) return;
                 const rows = await response.json();
                 if (!Array.isArray(rows) || cancelled) return;
@@ -1857,7 +1858,7 @@ function TestCaseForm({
 
                     const response =
                         await adminFetch(
-                            `http://localhost:5000/api/admin/testcases/${editingTestCase.id}`,
+                            `${API_BASE_URL}/api/admin/testcases/${editingTestCase.id}`,
                             {
                                 method: "PUT",
 
@@ -1927,7 +1928,7 @@ function TestCaseForm({
 
                 const response =
                     await adminFetch(
-                        "http://localhost:5000/api/admin/testcases/bulk",
+                        `${API_BASE_URL}/api/admin/testcases/bulk`,
                         {
                             method: "POST",
 

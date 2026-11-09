@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/apiBase";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -83,7 +84,7 @@ function LessonList() {
 
                 // ดึงหมวดหมู่ HTML / CSS / JavaScript
                 const categoryResponse = await fetch(
-                    "http://localhost:5000/api/categories"
+                    `${API_BASE_URL}/api/categories`
                 );
 
                 if (!categoryResponse.ok) {
@@ -98,7 +99,7 @@ function LessonList() {
                 const lessonResults = await Promise.all(
                     categoryData.map(async (category) => {
                         const response = await fetch(
-                            `http://localhost:5000/api/categories/${category.id}/lessons`
+                            `${API_BASE_URL}/api/categories/${category.id}/lessons`
                         );
 
                         if (!response.ok) {

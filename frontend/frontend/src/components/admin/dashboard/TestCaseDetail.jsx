@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE_URL } from "../../../utils/apiBase";
 
 function TestCaseDetail({ language }) {
 
@@ -7,7 +8,7 @@ function TestCaseDetail({ language }) {
     useEffect(() => {
 
         fetch(
-            `http://localhost:5000/api/admin/dashboard/testcases/${language}`
+            `${API_BASE_URL}/api/admin/dashboard/testcases/${language}`
         )
             .then(res => res.json())
             .then(data => {

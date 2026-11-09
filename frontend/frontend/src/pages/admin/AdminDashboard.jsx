@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../utils/apiBase";
 import { adminFetch } from "../../utils/adminFetch";
 import { useEffect, useState } from "react";
 import Sidebar from "../../components/admin/Sidebar";
@@ -157,7 +158,7 @@ function AdminDashboard() {
     const loadCategories = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/categories"
+                `${API_BASE_URL}/api/categories`
             );
 
             const data = await response.json();
@@ -170,7 +171,7 @@ function AdminDashboard() {
     const loadLessons = async () => {
         try {
             const response = await adminFetch(
-                "http://localhost:5000/api/admin/lessons"
+                `${API_BASE_URL}/api/admin/lessons`
             );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -184,7 +185,7 @@ function AdminDashboard() {
     const loadExercises = async () => {
         try {
             const response = await adminFetch(
-                "http://localhost:5000/api/admin/exercises"
+                `${API_BASE_URL}/api/admin/exercises`
             );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -198,7 +199,7 @@ function AdminDashboard() {
     const loadTestCases = async () => {
         try {
             const response = await adminFetch(
-                "http://localhost:5000/api/admin/testcases"
+                `${API_BASE_URL}/api/admin/testcases`
             );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -217,7 +218,7 @@ function AdminDashboard() {
 
         try {
             const response = await adminFetch(
-                `http://localhost:5000/api/admin/lessons/${deletingLesson.id}`,
+                `${API_BASE_URL}/api/admin/lessons/${deletingLesson.id}`,
                 { method: "DELETE" }
             );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -234,7 +235,7 @@ function AdminDashboard() {
 
         try {
             const response = await adminFetch(
-                `http://localhost:5000/api/admin/exercises/${deletingExercise.id}`,
+                `${API_BASE_URL}/api/admin/exercises/${deletingExercise.id}`,
                 { method: "DELETE" }
             );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -251,7 +252,7 @@ function AdminDashboard() {
 
         try {
             const response = await adminFetch(
-                `http://localhost:5000/api/admin/testcases/${deletingTestCase.id}`,
+                `${API_BASE_URL}/api/admin/testcases/${deletingTestCase.id}`,
                 { method: "DELETE" }
             );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);

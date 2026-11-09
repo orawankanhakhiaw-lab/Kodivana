@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-
+import { API_BASE_URL } from "../../utils/apiBase";
 function ExerciseDetail() {
 
     const { id } = useParams();
@@ -14,7 +14,7 @@ function ExerciseDetail() {
     useEffect(() => {
 
     // โหลด Exercise
-    fetch(`http://localhost:5000/api/exercises/${id}`)
+    fetch(`${API_BASE_URL}/api/exercises/${id}`)
         .then((res) => res.json())
         .then((data) => {
 
@@ -23,7 +23,7 @@ function ExerciseDetail() {
         });
 
     // โหลด Test Cases
-    fetch(`http://localhost:5000/api/admin/exercises/${id}/testcases`)
+    fetch(`${API_BASE_URL}/api/admin/exercises/${id}/testcases`)
         .then((res) => res.json())
         .then((data) => {
 

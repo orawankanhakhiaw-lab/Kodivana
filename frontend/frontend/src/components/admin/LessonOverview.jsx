@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_BASE_URL } from "../../utils/apiBase";
 
 /* =====================================================
    ICONS
@@ -285,7 +286,7 @@ const getImageUrl = (image) => {
         return image;
     }
 
-    return `http://localhost:5000${image}`;
+    return `${API_BASE_URL}${image}`;
 };
 
 const isExerciseOfLesson = (exercise, lesson) => {
