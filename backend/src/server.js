@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const cors = require("cors");
@@ -29,6 +28,8 @@ const adminAiUsageRoutes = require("./routes/adminAiUsageRoutes");
 const aiQuotaRoutes = require("./routes/aiQuotaRoutes");
 
 const app = express();
+const pool = require("./config/db");
+const authMiddleware = require("./middleware/authMiddleware");
 
 // ==========================================
 // MIDDLEWARE
@@ -36,6 +37,27 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/admin", authMiddleware, async (req, res, next) => {
+    try {
+        const result = await pool.query("SELECT role FROM users WHERE id = $1", [req.user.id]);
+        if (result.rows[0]?.role !== "admin") {
+            return res.status(403).json({ message: "ไม่มีสิทธิ์เข้าถึงส่วนผู้ดูแลระบบ" });
+        }
+        if (!req.user.adminOtpVerified) {
+            return res.status(401).json({ message: "กรุณาเข้าสู่ระบบและยืนยัน OTP ใหม่" });
+        }
+        return next();
+    } catch (error) {
+        console.error("Admin authorization error:", error);
+        return res.status(503).json({ message: "ไม่สามารถตรวจสอบสิทธิ์ได้ในขณะนี้" });
+    }
+});
+
+app.get("/api/admin/session", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    return res.sendStatus(204);
+});
 
 // ==========================================
 // USER ROUTES

@@ -83,7 +83,7 @@ function LessonList() {
 
                 // ดึงหมวดหมู่ HTML / CSS / JavaScript
                 const categoryResponse = await fetch(
-                    "https://codelab-api-b0no.onrender.com/api/categories"
+                    "http://localhost:5000/api/categories"
                 );
 
                 if (!categoryResponse.ok) {
@@ -98,7 +98,7 @@ function LessonList() {
                 const lessonResults = await Promise.all(
                     categoryData.map(async (category) => {
                         const response = await fetch(
-                            `https://codelab-api-b0no.onrender.com/api/categories/${category.id}/lessons`
+                            `http://localhost:5000/api/categories/${category.id}/lessons`
                         );
 
                         if (!response.ok) {

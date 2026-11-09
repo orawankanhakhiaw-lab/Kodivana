@@ -1,3 +1,4 @@
+import { adminFetch } from "../../utils/adminFetch";
 import { useEffect, useState } from "react";
 import Sidebar from "../../components/admin/Sidebar";
 import Exercises from "./Exercises";
@@ -42,7 +43,40 @@ function AdminDashboard() {
     const [testCasePreset, setTestCasePreset] = useState(null);
 
     const [dashboardNotice, setDashboardNotice] = useState("");
-    const [collapsed, setCollapsed] = useState(false);
+    const [theme, setTheme] = useState(() => {
+        try { return localStorage.getItem("theme") === "dark" ? "dark" : "light"; }
+        catch { return "light"; }
+    });
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [focusSection, setFocusSection] = useState(null);
+    const isDark = theme === "dark";
+    const adminUser = (() => {
+        try { return JSON.parse(localStorage.getItem("user") || "null") || {}; }
+        catch { return {}; }
+    })();
+    const adminName = String(adminUser.name || "Admin");
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        try { localStorage.setItem("theme", theme); } catch { /* Theme still works without storage. */ }
+    }, [theme]);
+
+    useEffect(() => {
+        const sync = () => setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+        const onStorage = (event) => {
+            if (event.key === "theme") setTheme(event.newValue === "dark" ? "dark" : "light");
+        };
+        const observer = new MutationObserver(sync);
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        window.addEventListener("storage", onStorage);
+        return () => { observer.disconnect(); window.removeEventListener("storage", onStorage); };
+    }, []);
+
+    const navigateAdmin = (nextPage) => {
+        setFocusSection(null);
+        setPage(nextPage);
+    };
 
     // เมื่อเลือกแก้ไขจากตาราง ให้เปิดแท็บฟอร์ม
     // =====================================================
@@ -123,7 +157,7 @@ function AdminDashboard() {
     const loadCategories = async () => {
         try {
             const response = await fetch(
-                "https://codelab-api-b0no.onrender.com/api/categories"
+                "http://localhost:5000/api/categories"
             );
 
             const data = await response.json();
@@ -135,9 +169,10 @@ function AdminDashboard() {
 
     const loadLessons = async () => {
         try {
-            const response = await fetch(
-                "https://codelab-api-b0no.onrender.com/api/admin/lessons"
+            const response = await adminFetch(
+                "http://localhost:5000/api/admin/lessons"
             );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const data = await response.json();
             setLessons(data);
@@ -148,9 +183,10 @@ function AdminDashboard() {
 
     const loadExercises = async () => {
         try {
-            const response = await fetch(
-                "https://codelab-api-b0no.onrender.com/api/admin/exercises"
+            const response = await adminFetch(
+                "http://localhost:5000/api/admin/exercises"
             );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const data = await response.json();
             setExercises(data);
@@ -161,9 +197,10 @@ function AdminDashboard() {
 
     const loadTestCases = async () => {
         try {
-            const response = await fetch(
-                "https://codelab-api-b0no.onrender.com/api/admin/testcases"
+            const response = await adminFetch(
+                "http://localhost:5000/api/admin/testcases"
             );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const data = await response.json();
             setTestCases(data);
@@ -179,10 +216,11 @@ function AdminDashboard() {
         if (!deletingLesson) return;
 
         try {
-            await fetch(
-                `https://codelab-api-b0no.onrender.com/api/admin/lessons/${deletingLesson.id}`,
+            const response = await adminFetch(
+                `http://localhost:5000/api/admin/lessons/${deletingLesson.id}`,
                 { method: "DELETE" }
             );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             setDeletingLesson(null);
             await loadLessons();
@@ -195,10 +233,11 @@ function AdminDashboard() {
         if (!deletingExercise) return;
 
         try {
-            await fetch(
-                `https://codelab-api-b0no.onrender.com/api/admin/exercises/${deletingExercise.id}`,
+            const response = await adminFetch(
+                `http://localhost:5000/api/admin/exercises/${deletingExercise.id}`,
                 { method: "DELETE" }
             );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             setDeletingExercise(null);
             await loadExercises();
@@ -211,10 +250,11 @@ function AdminDashboard() {
         if (!deletingTestCase) return;
 
         try {
-            await fetch(
-                `https://codelab-api-b0no.onrender.com/api/admin/testcases/${deletingTestCase.id}`,
+            const response = await adminFetch(
+                `http://localhost:5000/api/admin/testcases/${deletingTestCase.id}`,
                 { method: "DELETE" }
             );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             setDeletingTestCase(null);
             await loadTestCases();
@@ -231,19 +271,40 @@ function AdminDashboard() {
     }, []);
 
     return (
-        <div className="w-full min-h-screen bg-[#fbfcff] text-slate-800 font-sans">
-
-            <div className="w-full min-h-screen flex items-start">
+        <div className={`min-h-screen w-full px-3 py-5 text-[var(--ka-ink)] [font-family:Prompt,sans-serif] sm:px-5 sm:py-7 [--ka-html:#ff8b5d] [--ka-css:#8467e8] [--ka-js:#f6c453] ${isDark
+            ? "dark bg-linear-to-br from-[#14112e] via-[#1d1745] to-[#2a1546] [--ka-card:#231f4b] [--ka-ink:#f1efff] [--ka-muted:#b9b4d8] [--ka-line:#383268] [--ka-accent:#a594f3] [--ka-soft:#a594f329] [--ka-shadow:0_12px_32px_#00000035]"
+            : "bg-linear-to-br from-[#e7e3fb] via-[#d6d1f3] to-[#f0e2f3] [--ka-card:#ffffff] [--ka-ink:#1d1a33] [--ka-muted:#7a7794] [--ka-line:#e5e2f3] [--ka-accent:#8068e6] [--ka-soft:#ece9fb] [--ka-shadow:0_12px_32px_#5a46aa1f]"
+        }`}>
+            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" />
+            <div className="mx-auto w-full max-w-[1320px]">
                 <Sidebar
                     page={page}
-                    setPage={setPage}
-                    collapsed={collapsed}
-                    setCollapsed={setCollapsed}
+                    setPage={navigateAdmin}
+                    theme={theme}
+                    setTheme={setTheme}
+                    adminName={adminName}
+                    searchOpen={page === "home" && searchOpen}
+                    onToggleSearch={() => {
+                        setPage("home");
+                        setFocusSection(null);
+                        setSearchOpen((current) => !current);
+                    }}
+                    onShowWarnings={() => {
+                        setPage("home");
+                        setFocusSection({ id: "ka-warnings", requestedAt: Date.now() });
+                    }}
                 />
 
-                <main className="flex-1 min-w-0 min-h-screen">
-                    <div className="w-full px-4 py-5 md:px-6 md:py-6">
+                {page === "home" && searchOpen && (
+                    <div id="ka-dashboard-search" className="mb-5 flex items-center gap-3 rounded-2xl bg-[var(--ka-card)] px-4 py-3 shadow-[var(--ka-shadow)]">
+                        <label htmlFor="ka-admin-query" className="sr-only">ค้นหาผู้เรียน รายการตรวจสอบ และกิจกรรม</label>
+                        <input id="ka-admin-query" type="search" autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ค้นหาผู้เรียน รายการตรวจสอบ หรือกิจกรรม..." className="min-w-0 flex-1 bg-transparent text-base text-[var(--ka-ink)] outline-none placeholder:text-[var(--ka-muted)] sm:text-sm" />
+                        <button type="button" onClick={() => { setSearchOpen(false); setSearchQuery(""); }} className="rounded-lg px-3 py-1 text-sm text-[var(--ka-accent)] focus-visible:outline-2 focus-visible:outline-[var(--ka-accent)]">ปิดค้นหา</button>
+                    </div>
+                )}
 
+                <main id="ka-admin-main" className="min-w-0">
+                    <div className="w-full">
                         {/* ภาพรวมแดชบอร์ด */}
                         {page === "home" && (
                             <>
@@ -257,6 +318,10 @@ function AdminDashboard() {
                                 )}
 
                                 <DashboardHome
+                                    adminName={adminName}
+                                    adminId={adminUser.id}
+                                    searchQuery={searchOpen ? searchQuery : ""}
+                                    focusSection={focusSection}
                                     navigation={{
                                         lessons: (language) => {
                                             setSelectedLesson(null);
@@ -359,13 +424,13 @@ function AdminDashboard() {
                 deletingExercise ||
                 deletingTestCase) && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4">
-                    <div className="w-full max-w-md space-y-4 rounded-xl border-2 border-slate-900 bg-white p-6 text-slate-900 shadow-[7px_7px_0_#182233]">
+                    <div className="w-full max-w-md space-y-4 rounded-3xl border border-[var(--ka-line)] bg-[var(--ka-card)] p-6 text-[var(--ka-ink)] shadow-2xl" role="dialog" aria-modal="true" aria-label="ยืนยันการลบข้อมูล">
                         <h3 className="m-0 flex items-center gap-2 text-lg font-bold text-red-500">
                             <span>⚠️</span>
                             ยืนยันการลบข้อมูล
                         </h3>
 
-                        <p className="m-0 text-sm leading-relaxed text-slate-600">
+                        <p className="m-0 text-sm leading-relaxed text-[var(--ka-muted)]">
                             {deletingLesson && (
                                 <>
                                     คุณต้องการลบบทเรียน{" "}
@@ -389,10 +454,10 @@ function AdminDashboard() {
                             )}
                         </p>
 
-                        <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+                        <div className="flex items-center justify-end gap-3 border-t border-[var(--ka-line)] pt-4">
                             <button
                                 type="button"
-                                className="cursor-pointer rounded-xl border border-slate-300 bg-transparent px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                                className="cursor-pointer rounded-xl border border-[var(--ka-line)] bg-transparent px-4 py-2 text-xs font-medium text-[var(--ka-ink)] hover:bg-[var(--ka-soft)]"
                                 onClick={() => {
                                     setDeletingLesson(null);
                                     setDeletingExercise(null);

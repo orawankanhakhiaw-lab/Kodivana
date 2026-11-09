@@ -11,7 +11,7 @@ function LessonDetail({ language }) {
 
 
         fetch(
-            `https://codelab-api-b0no.onrender.com/api/admin/dashboard/lessons/${language}`
+            `http://localhost:5000/api/admin/dashboard/lessons/${language}`
         )
             .then((res) => {
 

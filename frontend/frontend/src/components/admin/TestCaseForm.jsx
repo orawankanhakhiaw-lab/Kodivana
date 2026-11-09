@@ -1,3 +1,4 @@
+
 import RichTextEditor from "./RichTextEditor";
 import {
     useEffect,
@@ -9,6 +10,7 @@ import ruleDataBuilders from "./ruleDataBuilders";
 import cssRuleMeta from "./cssRuleMeta";
 import htmlRuleMeta from "./htmlRuleMeta";
 import javascriptRuleMeta from "./javascriptRuleMeta";
+import { adminFetch } from "../../utils/adminFetch";
 /* =====================================================
    HELPERS
 ===================================================== */
@@ -90,19 +92,27 @@ const I = {
    STYLES (ธีมเดียวกับหน้าอื่น ๆ ของระบบ)
 ===================================================== */
 
+const FORM_CARD = "tcf-card rounded-[28px] border border-[color:var(--cardline)] bg-[image:var(--card)] shadow-[var(--shadow)]";
+const FORM_STEP = "tcf-step grid size-[34px] shrink-0 place-items-center rounded-[12px] bg-[image:var(--step-fill)] text-sm font-bold text-white shadow-[var(--step-shadow)]";
+const FIELD_SURFACE = "h-12 w-full rounded-full bg-[var(--field)] px-5 text-[14px] text-[var(--ink)] shadow-[var(--field-shadow)]";
+const FIELD_INPUT = `tcf-input ${FIELD_SURFACE}`;
+
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 .tcf {
-    --ink: #2a2d6b;
-    --muted: #7d82aa;
-    --card: rgba(255,255,255,.82);
-    --cardline: #fff;
-    --solid: #ffffff;
-    --soft: #f1efff;
-    --track: #ebe8fb;
-    --field: #f3f1ff;
-    --shadow: 0 10px 30px rgba(120,110,200,.12), 0 2px 6px rgba(120,110,200,.06);
+    --ink: #231a40;
+    --muted: #625983;
+    --card: linear-gradient(125deg, #f3eefc 0%, #ded7f1 100%);
+    --cardline: rgba(255, 255, 255, .82);
+    --solid: #f8f4ff;
+    --soft: #eee7fb;
+    --track: rgba(111, 82, 189, .18);
+    --field: #e6dff4;
+    --shadow: 14px 18px 38px rgba(89, 63, 144, .21), -8px -8px 26px rgba(255, 255, 255, .68);
+    --field-shadow: inset 4px 6px 10px rgba(88, 65, 144, .20), inset -4px -6px 10px rgba(255, 255, 255, .87);
+    --step-fill: linear-gradient(140deg, #8d70f1, #6748dd);
+    --step-shadow: 3px 5px 10px rgba(100, 69, 207, .32);
     width: 100%;
     min-width: 0;
     font-family: 'Prompt', 'Sarabun', sans-serif;
@@ -110,15 +120,18 @@ const css = `
 }
 :root[data-theme="dark"] .tcf,
 .tcf[data-theme="dark"] {
-    --ink: #eceeff;
-    --muted: #a5aad4;
-    --card: rgba(34,36,82,.78);
-    --cardline: rgba(255,255,255,.08);
-    --solid: #1d1f4a;
-    --soft: #2b2e66;
-    --track: #2b2e66;
-    --field: #262a5c;
-    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --ink: #f1eafa;
+    --muted: #c0b4d5;
+    --card: linear-gradient(125deg, #3b3052, #302643);
+    --cardline: rgba(244, 232, 255, .15);
+    --solid: #392e4b;
+    --soft: #40324f;
+    --track: rgba(244, 232, 255, .14);
+    --field: #342947;
+    --shadow: 10px 14px 32px rgba(12, 8, 22, .28);
+    --field-shadow: inset 4px 5px 9px rgba(16, 10, 29, .46), inset -3px -4px 8px rgba(185, 163, 226, .10);
+    --step-fill: linear-gradient(140deg, #8769e9, #6543ce);
+    --step-shadow: 3px 5px 10px rgba(16, 10, 29, .36);
 }
 .tcf, .tcf * { box-sizing: border-box; }
 .tcf h1, .tcf h2, .tcf h3, .tcf p { margin: 0; }
@@ -141,21 +154,12 @@ const css = `
 .tcf-head p { margin-top: 4px; font-size: 14px; color: var(--muted); }
 
 /* Cards */
-.tcf-card {
-    margin-bottom: 22px; overflow: hidden; border-radius: 26px;
-    background: var(--card); border: 1px solid var(--cardline); box-shadow: var(--shadow); backdrop-filter: blur(14px);
-}
+.tcf-card { margin-bottom: 22px; overflow: hidden; }
 .tcf-card.raise { position: relative; overflow: visible; }
-.tcf-card-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--track); }
-.tcf-step {
-    display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 14px;
-    font-size: 15px; font-weight: 700; color: #6d4de0; background: linear-gradient(145deg, #ede4ff, #d9c8ff);
-    box-shadow: inset 0 1px 0 #fff, 0 4px 10px rgba(120,110,200,.12);
-}
-:root[data-theme="dark"] .tcf-step, .tcf[data-theme="dark"] .tcf-step { color: #d8ceff; background: #3a3478; box-shadow: none; }
+.tcf-card-head { display: flex; align-items: center; gap: 12px; padding: 19px 24px; border-bottom: 1px solid var(--track); }
 .tcf-card-head h2 { font-size: 17px; font-weight: 600; }
 .tcf-card-head p { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
-.tcf-card-body { padding: 22px; }
+.tcf-card-body { padding: 22px 24px 24px; }
 
 /* Fields */
 .tcf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
@@ -167,13 +171,11 @@ const css = `
 .tcf-help { font-size: 12px; line-height: 1.6; color: var(--muted); }
 .tcf-note { padding: 14px 18px; border-radius: 18px; font-size: 13.5px; line-height: 1.7; background: var(--field); border-left: 5px solid #a78bfa; }
 .tcf-note strong { display: block; margin-bottom: 3px; font-weight: 600; }
-.tcf-input, .tcf-select {
-    width: 100%; height: 48px; padding: 0 18px; border: 2px solid transparent; border-radius: 999px; outline: 0;
-    font-size: 14.5px; color: var(--ink); background: var(--field);
-    transition: border-color .15s, box-shadow .15s;
+.tcf-input, .tcf-select { border: 0; transition: box-shadow .15s; }
+.tcf-input::placeholder { color: var(--muted); opacity: 1; }
+.tcf-input:focus, .tcf-select:focus, .tcf-dd-trigger.open {
+    box-shadow: var(--field-shadow), 0 0 0 2px #9475ec;
 }
-.tcf-input::placeholder { color: var(--muted); opacity: .8; }
-.tcf-input:focus, .tcf-select:focus { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); }
 .tcf-input:disabled, .tcf-select:disabled { opacity: .55; cursor: not-allowed; }
 .tcf-select { cursor: pointer; }
 
@@ -181,12 +183,8 @@ const css = `
 .tcf-dd { position: relative; width: 100%; min-width: 0; }
 .tcf-dd-trigger {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    width: 100%; height: 48px; padding: 0 16px 0 18px; border: 2px solid transparent; border-radius: 999px; outline: 0;
-    cursor: pointer; text-align: left; font-size: 14.5px; color: var(--ink); background: var(--field);
-    transition: border-color .15s, box-shadow .15s;
+    border: 0; cursor: pointer; text-align: left; transition: box-shadow .15s;
 }
-.tcf-dd-trigger:hover:not(:disabled) { border-color: #c4b5fd; }
-.tcf-dd-trigger.open, .tcf-dd-trigger:focus-visible { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); }
 .tcf-dd-trigger:disabled { opacity: .55; cursor: not-allowed; }
 .tcf-dd-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcf-dd-text.placeholder { color: var(--muted); }
@@ -329,15 +327,16 @@ const css = `
     .tcf-footer, .tcf-modal-foot { flex-direction: column-reverse; align-items: stretch; }
     .tcf-modal-head, .tcf-modal-body, .tcf-modal-foot { padding-left: 16px; padding-right: 16px; }
 }
-.tcf{--ink:#2c2842;--muted:#807b9c;--card:rgba(255,255,255,.5);--cardline:rgba(255,255,255,.75);--solid:#f7f3ff;--soft:#eee7fb;--track:rgba(125,99,232,.12);--field:rgba(255,255,255,.5);--shadow:0 8px 25px #6450860a;font-family:'Prompt',sans-serif}
-:root[data-theme="dark"] .tcf,.tcf[data-theme="dark"]{--ink:#eee8fa;--muted:#b3a8cc;--card:rgba(54,43,76,.62);--cardline:rgba(244,232,255,.12);--solid:#392e4b;--soft:#40324f;--track:rgba(244,232,255,.12);--field:rgba(246,231,255,.06);--shadow:none}
-.tcf-card{border-radius:24px;box-shadow:var(--shadow)}
 .tcf-head h1{background:none;color:var(--ink);font-weight:500}
 .tcf-btn.primary{background:linear-gradient(135deg,#8f78f2,#6a50dc)}
 
 .tcf-edit-actions{display:flex;justify-content:flex-end;margin-bottom:14px}
 
 
+.tcf .rte-surface { background: var(--field); box-shadow: var(--field-shadow); }
+.tcf .rte-surface:focus-within {
+    box-shadow: var(--field-shadow), inset 0 0 0 2px #9475ec;
+}
 .tcf-history-input{position:relative;min-width:0}.tcf-history-input ul{position:absolute;z-index:40;top:calc(100% + 5px);left:0;right:0;max-height:230px;overflow:auto;margin:0;padding:5px;list-style:none;border:1px solid var(--line,#d7cbe7);border-radius:12px;background:var(--solid,#fff);color:var(--ink,#352747);box-shadow:0 10px 25px #2d1a4522}
 .tcf-history-input li{padding:8px 12px;border-radius:8px;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}.tcf-history-input li:hover,.tcf-history-input li.is-active{background:#9b79de28;color:inherit}
 html[data-theme="dark"] .tcf-history-input ul,.tcf[data-theme="dark"] .tcf-history-input ul{background:#30263e;color:#eee6f6;border-color:#655271}
@@ -537,7 +536,7 @@ function Dropdown({
                 onClick={() =>
                     setOpen(previous => !previous)
                 }
-                className={`tcf-dd-trigger ${
+                className={`tcf-dd-trigger ${FIELD_SURFACE} ${
                     open ? "open" : ""
                 }`}
             >
@@ -877,7 +876,7 @@ function HistoryInput({ value, onChange, field, placeholder, suggestions, inputI
     const choose = text => { onChange(text); setOpen(false); setActive(-1); inputRef.current?.focus({ preventScroll: true }); };
     return <div ref={containerRef} className="tcf-history-input">
         <input ref={inputRef} id={inputId} type={field.type || "text"} value={value ?? ""}
-            className="tcf-input" required={field.required} placeholder={placeholder} autoComplete="off"
+            className={FIELD_INPUT} required={field.required} placeholder={placeholder} autoComplete="off"
             role="combobox" aria-label={field.label} aria-autocomplete="list"
             aria-expanded={open && matches.length > 0} aria-controls={`${inputId}-options`}
             aria-activedescendant={open && active >= 0 && active < matches.length ? `${inputId}-option-${active}` : undefined}
@@ -918,7 +917,7 @@ function TestCaseForm({
         const controller = new AbortController();
         const load = async () => {
             try {
-                const response = await fetch("https://codelab-api-b0no.onrender.com/api/admin/testcases", { signal: controller.signal });
+                const response = await adminFetch("http://localhost:5000/api/admin/testcases", { signal: controller.signal });
                 if (!response.ok) return;
                 const rows = await response.json();
                 if (!Array.isArray(rows) || cancelled) return;
@@ -1857,8 +1856,8 @@ function TestCaseForm({
 
 
                     const response =
-                        await fetch(
-                            `https://codelab-api-b0no.onrender.com/api/admin/testcases/${editingTestCase.id}`,
+                        await adminFetch(
+                            `http://localhost:5000/api/admin/testcases/${editingTestCase.id}`,
                             {
                                 method: "PUT",
 
@@ -1927,8 +1926,8 @@ function TestCaseForm({
                 */
 
                 const response =
-                    await fetch(
-                        "https://codelab-api-b0no.onrender.com/api/admin/testcases/bulk",
+                    await adminFetch(
+                        "http://localhost:5000/api/admin/testcases/bulk",
                         {
                             method: "POST",
 
@@ -2090,7 +2089,7 @@ function TestCaseForm({
                                 value={condition[field.key] ?? ""}
                                 required={field.required}
                                 onChange={event => updateConditionField(conditionIndex, field.key, event.target.value)}
-                                className="tcf-input"
+                                className={FIELD_INPUT}
                                 aria-label={field.label}
                             >
                                 <option value="">เลือก{field.label}</option>
@@ -2216,7 +2215,7 @@ function TestCaseForm({
             ===================================================== */}
 
             <div
-                className="tcf-card raise"
+                className={`${FORM_CARD} raise`}
                 style={{
                     zIndex: 100
                 }}
@@ -2224,7 +2223,7 @@ function TestCaseForm({
 
                 <div className="tcf-card-head">
 
-                    <span className="tcf-step">
+                    <span className={FORM_STEP}>
                         1
                     </span>
 
@@ -2358,7 +2357,7 @@ function TestCaseForm({
                             key={
                                 conditionIndex
                             }
-                            className="tcf-card raise"
+                            className={`${FORM_CARD} raise`}
                             style={{
                                 zIndex: Math.max(
                                     1,
@@ -2372,7 +2371,7 @@ function TestCaseForm({
 
                             <div className="tcf-card-head">
 
-                                <span className="tcf-step">
+                                <span className={FORM_STEP}>
 
                                     {conditionNumber + 1}
 

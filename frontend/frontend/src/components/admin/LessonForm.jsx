@@ -4,6 +4,13 @@ import {
     useRef,
     useState,
 } from "react";
+import { adminFetch } from "../../utils/adminFetch";
+// Soft Raised surfaces shared by both lesson sections.
+const FORM_CARD = "lsf-card rounded-[28px] border border-[color:var(--cardline)] bg-[image:var(--card)] shadow-[var(--shadow)]";
+const FORM_STEP = "lsf-step grid size-[34px] shrink-0 place-items-center rounded-[12px] bg-[image:var(--step-fill)] text-sm font-bold text-white shadow-[var(--step-shadow)]";
+const FIELD_SURFACE = "h-12 w-full rounded-full bg-[var(--field)] px-5 text-[14px] text-[var(--ink)] shadow-[var(--field-shadow)]";
+const FIELD_INPUT = `lsf-input ${FIELD_SURFACE}`;
+
 /* =========================================================
    Icons
 ========================================================= */
@@ -160,7 +167,7 @@ function Dropdown({
         >
             <button
                 type="button"
-                className="lsf-dd-btn"
+                className={`lsf-dd-btn ${variant === "field" ? FIELD_SURFACE : ""}`}
                 title={title}
                 aria-label={ariaLabel}
                 aria-haspopup="listbox"
@@ -264,7 +271,7 @@ function getImageSource(image) {
             return image;
         }
 
-        return `https://codelab-api-b0no.onrender.com/${image.replace(
+        return `http://localhost:5000/${image.replace(
             /^\/+/,
             ""
         )}`;
@@ -284,7 +291,7 @@ function getImageSource(image) {
             return image.url;
         }
 
-        return `https://codelab-api-b0no.onrender.com/${image.url.replace(
+        return `http://localhost:5000/${image.url.replace(
             /^\/+/,
             ""
         )}`;
@@ -1023,11 +1030,11 @@ function LessonForm({
 
                 const url =
                     isEditing
-                        ? `https://codelab-api-b0no.onrender.com/api/admin/lessons/${editingLesson.id}`
-                        : "https://codelab-api-b0no.onrender.com/api/admin/lessons";
+                        ? `http://localhost:5000/api/admin/lessons/${editingLesson.id}`
+                        : "http://localhost:5000/api/admin/lessons";
 
                 const response =
-                    await fetch(
+                    await adminFetch(
                         url,
                         {
                             method:
@@ -1136,13 +1143,13 @@ function LessonForm({
                 Basic Information
             ================================================== */}
 
-            <div className="lsf-card">
+            <div className={FORM_CARD}>
 
                 <div className="lsf-card-head">
 
                     <div className="lsf-card-title">
 
-                        <span className="lsf-step">
+                        <span className={FORM_STEP}>
                             01
                         </span>
 
@@ -1201,7 +1208,7 @@ function LessonForm({
                                     )
                                 }
                                 placeholder="เช่น HTML Headings"
-                                className="lsf-input"
+                                className={FIELD_INPUT}
                             />
 
                             <span className="lsf-hint">
@@ -1226,7 +1233,7 @@ function LessonForm({
                                         event.target.value
                                     )
                                 }
-                                className="lsf-input"
+                                className={FIELD_INPUT}
                             />
 
                             <span className="lsf-hint">
@@ -1249,14 +1256,14 @@ function LessonForm({
                     ) => (
                         <div
                             key={contentIndex}
-                            className="lsf-card"
+                            className={FORM_CARD}
                         >
 
                             <div className="lsf-card-head">
 
                                 <div className="lsf-card-title">
 
-                                    <span className="lsf-step">
+                                    <span className={FORM_STEP}>
                                         {String(
                                             contentIndex + 2
                                         ).padStart(2, "0")}
@@ -1475,7 +1482,7 @@ function LessonForm({
                                                                         )
                                                                     }
                                                                     placeholder="เช่น ผลลัพธ์ของการใช้แท็ก h1"
-                                                                    className="lsf-input sm"
+                                                                    className={`${FIELD_INPUT} sm`}
                                                                 />
 
                                                                 {/* Image Actions */}
@@ -1768,30 +1775,36 @@ const css = `
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 .lsf {
-    --ink: #2a2d6b;
-    --muted: #7d82aa;
-    --card: rgba(255,255,255,.82);
-    --cardline: #fff;
-    --solid: #ffffff;
-    --soft: #f1efff;
-    --track: #ebe8fb;
-    --field: #f3f1ff;
-    --shadow: 0 10px 30px rgba(120,110,200,.12), 0 2px 6px rgba(120,110,200,.06);
+    --ink: #231a40;
+    --muted: #625983;
+    --card: linear-gradient(125deg, #f3eefc 0%, #ded7f1 100%);
+    --cardline: rgba(255, 255, 255, .82);
+    --solid: #f8f4ff;
+    --soft: #eee7fb;
+    --track: rgba(111, 82, 189, .18);
+    --field: #e6dff4;
+    --shadow: 14px 18px 38px rgba(89, 63, 144, .21), -8px -8px 26px rgba(255, 255, 255, .68);
+    --field-shadow: inset 4px 6px 10px rgba(88, 65, 144, .20), inset -4px -6px 10px rgba(255, 255, 255, .87);
+    --step-fill: linear-gradient(140deg, #8d70f1, #6748dd);
+    --step-shadow: 3px 5px 10px rgba(100, 69, 207, .32);
     width: 100%;
     min-width: 0;
     font-family: 'Prompt', 'Sarabun', sans-serif;
     color: var(--ink);
 }
 :root[data-theme="dark"] .lsf {
-    --ink: #eceeff;
-    --muted: #a5aad4;
-    --card: rgba(34,36,82,.78);
-    --cardline: rgba(255,255,255,.08);
-    --solid: #1d1f4a;
-    --soft: #2b2e66;
-    --track: #2b2e66;
-    --field: #262a5c;
-    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --ink: #f1eafa;
+    --muted: #c0b4d5;
+    --card: linear-gradient(125deg, #3b3052, #302643);
+    --cardline: rgba(244, 232, 255, .15);
+    --solid: #392e4b;
+    --soft: #40324f;
+    --track: rgba(244, 232, 255, .14);
+    --field: #342947;
+    --shadow: 10px 14px 32px rgba(12, 8, 22, .28);
+    --field-shadow: inset 4px 5px 9px rgba(16, 10, 29, .46), inset -3px -4px 8px rgba(185, 163, 226, .10);
+    --step-fill: linear-gradient(140deg, #8769e9, #6543ce);
+    --step-shadow: 3px 5px 10px rgba(16, 10, 29, .36);
 }
 .lsf, .lsf * { box-sizing: border-box; }
 .lsf h2, .lsf h3, .lsf h4, .lsf p { margin: 0; }
@@ -1817,51 +1830,43 @@ const css = `
 /* Cards
    (overflow เป็น visible เพื่อให้เมนู Dropdown ล้นออกนอกการ์ดได้
     และยกการ์ดที่มี Dropdown เปิดอยู่ขึ้นมาอยู่เหนือการ์ดอื่น) */
-.lsf-card {
-    position: relative; margin-bottom: 22px; border-radius: 26px;
-    background: var(--card); border: 1px solid var(--cardline); box-shadow: var(--shadow); backdrop-filter: blur(14px);
-}
+.lsf-card { position: relative; margin-bottom: 22px; }
 .lsf-card:has(.lsf-dd.open) { z-index: 30; }
-.lsf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 22px; border-bottom: 1px solid var(--track); }
+.lsf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 19px 24px; border-bottom: 1px solid var(--track); }
 .lsf-card-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.lsf-step {
-    display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 14px;
-    font-size: 14px; font-weight: 700; color: #6d4de0; background: linear-gradient(145deg, #ede4ff, #d9c8ff);
-    box-shadow: inset 0 1px 0 #fff, 0 4px 10px rgba(120,110,200,.12);
-}
-:root[data-theme="dark"] .lsf-step { color: #d8ceff; background: #3a3478; box-shadow: none; }
 .lsf-card-title h3 { font-size: 17px; font-weight: 600; }
 .lsf-card-title p { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
-.lsf-card-body { padding: 22px; }
+.lsf-card-body { padding: 22px 24px 24px; }
 .lsf-sets .lsf-card:last-child { margin-bottom: 0; }
 
 /* Fields */
-.lsf-grid { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) minmax(140px, 1fr); gap: 18px; }
+.lsf-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 2.13fr) minmax(0, 1fr); gap: 24px; }
 .lsf-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lsf-gap { margin-bottom: 24px; }
 .lsf label { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .lsf .req { color: #ec4899; }
 .lsf-hint { font-size: 12px; line-height: 1.6; color: var(--muted); }
 .lsf-input {
-    width: 100%; height: 48px; padding: 0 18px; border: 2px solid transparent; border-radius: 999px; outline: 0;
-    font: inherit; font-size: 14.5px; color: var(--ink); background: var(--field);
-    transition: border-color .15s, box-shadow .15s;
+    border: 0;
+    font-family: inherit;
+    transition: box-shadow .15s;
 }
 .lsf-input.sm { height: 42px; font-size: 13.5px; padding: 0 16px; }
-.lsf-input::placeholder { color: var(--muted); opacity: .8; }
-.lsf-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); }
+.lsf-input::placeholder { color: var(--muted); opacity: 1; }
+.lsf-input:focus, .lsf-dd.field.open .lsf-dd-btn {
+    box-shadow: var(--field-shadow), 0 0 0 2px #9475ec;
+}
 
 /* Dropdown */
 .lsf-dd { position: relative; display: block; width: 100%; }
 .lsf-dd.tool { display: inline-block; width: auto; }
 .lsf-dd-btn {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
-    border: 2px solid transparent; cursor: pointer; font: inherit; text-align: left; color: var(--ink); background: var(--field);
+    border: 0; cursor: pointer; font-family: inherit; text-align: left;
     transition: border-color .15s, box-shadow .15s, background .15s;
 }
 .lsf-dd-btn .ph { color: var(--muted); }
-.lsf-dd.field .lsf-dd-btn { height: 48px; padding: 0 14px 0 18px; border-radius: 999px; font-size: 14.5px; }
-.lsf-dd.field.open .lsf-dd-btn, .lsf-dd.field .lsf-dd-btn:focus-visible { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); outline: 0; }
+.lsf-dd.field .lsf-dd-btn { justify-content: flex-start; gap: 6px; }
 .lsf-dd.tool .lsf-dd-btn { gap: 6px; height: 36px; min-width: 36px; padding: 0 8px 0 12px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #5b4bc4; background: var(--soft); }
 :root[data-theme="dark"] .lsf-dd.tool .lsf-dd-btn { color: #d8ceff; }
 .lsf-dd.tool .lsf-dd-btn:hover { transform: translateY(-1px); }
@@ -1952,6 +1957,14 @@ const css = `
 .lsf-prose mark, .lsf-view mark { padding: .05rem .35rem; border-radius: .4rem; color: #2a2d6b; }
 .lsf-prose img, .lsf-view img { max-width: 100%; height: auto; }
 
+.lsf .rte-surface {
+    background: var(--field);
+    box-shadow: var(--field-shadow);
+}
+.lsf .rte-surface:focus-within {
+    box-shadow: var(--field-shadow), inset 0 0 0 2px #9475ec;
+}
+
 /* Code editor */
 .lsf-code { overflow: hidden; border-radius: 22px; background: #1e1e1e; box-shadow: 0 14px 30px rgba(60,40,140,.22); }
 .lsf-code-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; background: #2a2b45; font-size: 12px; color: #b9bce0; }
@@ -2021,7 +2034,7 @@ const css = `
 @media (prefers-reduced-motion: reduce) { .lsf * { transition: none !important; animation: none !important; } }
 @media (max-width: 900px) {
     .lsf-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .lsf-grid .lsf-field:nth-child(2) { grid-column: span 2; order: -1; }
+    .lsf-grid .lsf-field:last-child { grid-column: 1 / -1; }
     .lsf-img-grid, .lsf-prev-imgs, .lsf-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -2034,10 +2047,6 @@ const css = `
     .lsf-actions, .lsf-modal-foot { flex-direction: column-reverse; align-items: stretch; }
     .lsf-modal-head, .lsf-modal-body, .lsf-modal-foot { padding-left: 16px; padding-right: 16px; }
 }
-.lsf{--ink:#2c2842;--muted:#807b9c;--card:rgba(255,255,255,.5);--cardline:rgba(255,255,255,.75);--solid:#f7f3ff;--soft:#eee7fb;--track:rgba(125,99,232,.12);--field:rgba(255,255,255,.5);--shadow:0 8px 25px #6450860a;font-family:'Prompt',sans-serif}
-:root[data-theme="dark"] .lsf{--ink:#eee8fa;--muted:#b3a8cc;--card:rgba(54,43,76,.62);--cardline:rgba(244,232,255,.12);--solid:#392e4b;--soft:#40324f;--track:rgba(244,232,255,.12);--field:rgba(246,231,255,.06);--shadow:none}
-.lsf-card{border-radius:24px;box-shadow:var(--shadow)}
-.lsf-head h1{background:none;color:var(--ink);font-weight:500}
 .lsf-btn.primary{background:linear-gradient(135deg,#8f78f2,#6a50dc)}
 
 `;

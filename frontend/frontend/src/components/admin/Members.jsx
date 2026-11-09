@@ -2,7 +2,7 @@ import {
     useEffect,
     useState
 } from "react";
-
+import { adminFetch } from "../../utils/adminFetch";
 
 /* =====================================================
    ICONS
@@ -260,8 +260,8 @@ function Members({
             setLoading(true);
             setError("");
 
-            const response = await fetch(
-                "https://codelab-api-b0no.onrender.com/api/admin/dashboard/users"
+            const response = await adminFetch(
+                "http://localhost:5000/api/admin/dashboard/users"
             );
 
             if (!response.ok) {
@@ -379,7 +379,7 @@ function Members({
             setEditError("");
 
             const response = await fetch(
-                `https://codelab-api-b0no.onrender.com/api/account/${editingMember.id}/name`,
+                `http://localhost:5000/api/account/${editingMember.id}/name`,
                 {
                     method: "PUT",
 
@@ -477,12 +477,9 @@ function Members({
 
             setDeleteLoading(true);
             setDeleteError("");
-
-            const response = await fetch(
-                `https://codelab-api-b0no.onrender.com/api/admin/dashboard/users/${deletingMember.id}`,
-                {
-                    method: "DELETE"
-                }
+            const response = await adminFetch(
+                `http://localhost:5000/api/admin/dashboard/users/${deletingMember.id}`,
+                { method: "DELETE" }
             );
 
             const data = await response.json();

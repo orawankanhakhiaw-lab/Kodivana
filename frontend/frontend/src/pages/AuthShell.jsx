@@ -68,9 +68,11 @@ export default function AuthShell({ isDark = false, children }) {
             <header className="as-top">
                 <Link className="as-brand" to="/" aria-label="Kodivana หน้าหลัก">
                     <span className="as-mark">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="m8 7-5 5 5 5m8-10 5 5-5 5" />
-                        </svg>
+                        <img
+            className="hp-dock-logo-image"
+            src="/assets/logo/logo.png"
+            alt=""
+        />
                     </span>
                     <b>Kodivana</b>
                 </Link>

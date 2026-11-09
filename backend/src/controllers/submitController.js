@@ -1,3 +1,4 @@
+const { randomUUID } = require("crypto");
 
 const pool = require("../config/db");
 
@@ -9,7 +10,7 @@ const {
 } = require("../judges/javascript/judge");
 
 const {
-    createJob
+    createJob, getJob, startJob
 } = require("../services/aiQueueService");
 
 // ==========================================
@@ -187,12 +188,15 @@ exports.submitCode = async (req, res) => {
             result.success !== true &&
             Boolean(aiPrompt?.trim());
 
+        const submissionId = randomUUID();
         const responseResult = {
+            submissionId,
             success: result.success === true,
             score: result.score ?? 0,
             maxScore: result.maxScore ?? 5,
 
             errors: result.errors ?? [],
+            diagnostics: result.diagnostics ?? [],
 
             totalConditions:
                 result.totalConditions ?? 0,
@@ -210,7 +214,7 @@ exports.submitCode = async (req, res) => {
             // ยังไม่สร้าง Job จนกว่า
             // จะบันทึก Progress สำเร็จ
             aiStatus: needsAI
-                ? "pending"
+                ? "available"
                 : "not_required"
         };
 
@@ -280,6 +284,7 @@ exports.submitCode = async (req, res) => {
             // --------------------------------
 
             submittedCodes[String(exercise.id)] = {
+                submissionId,
                 code,
 
                 passed:
@@ -300,13 +305,14 @@ exports.submitCode = async (req, res) => {
                     responseResult.failedConditions,
 
                 errors: responseResult.errors,
+                diagnostics: responseResult.diagnostics,
 
                 aiFeedback: "",
 
                 aiRequestId: null,
 
                 aiStatus: needsAI
-                    ? "pending"
+                    ? "available"
                     : "not_required"
             };
 
@@ -426,86 +432,11 @@ exports.submitCode = async (req, res) => {
         }
 
         // ==================================
-        // 8. สร้าง AI Queue Job
+        // 8. รอผู้เรียนกดขอคำแนะนำ AI
         // ==================================
 
-        // คะแนนและ Progress ถูกบันทึกแล้ว
-        // หาก Queue มีปัญหา จะไม่ทำให้
-        // ผลตรวจคำตอบที่สำเร็จสูญหาย
-
-        if (needsAI) {
-            try {
-                const job = createJob({
-                    userId: user_id,
-
-                    exerciseId: exercise.id,
-
-                    exerciseType: exercise.type,
-
-                    language: exercise.language,
-
-                    prompt: aiPrompt
-                });
-
-                responseResult.aiRequestId = job.id;
-                responseResult.aiStatus = job.status;
-
-                // เก็บ Job ID ไว้ใน Progress
-                // เพื่อให้ Frontend เรียกติดตามผล
-                //
-                // อัปเดตเฉพาะ Exercise ที่ยังมี
-                // ผลตรวจตรงกับการส่งครั้งนี้
-                // ป้องกัน Job เก่าเขียนทับงานใหม่
-
-                await pool.query(
-                    `
-                    UPDATE user_progress
-                    SET submitted_codes =
-                        jsonb_set(
-                            submitted_codes,
-                            ARRAY[$3::text],
-                            (
-                                submitted_codes -> $3::text
-                            ) || $4::jsonb,
-                            false
-                        )
-                    WHERE user_id = $1
-                      AND lesson_id = $2
-                      AND (
-                          submitted_codes
-                          -> $3::text
-                          ->> 'code'
-                      ) = $5
-                    `,
-                    [
-                        user_id,
-                        exercise.lesson_id,
-                        String(exercise.id),
-
-                        JSON.stringify({
-                            aiRequestId: job.id,
-                            aiStatus: job.status
-                        }),
-
-                        code
-                    ]
-                );
-
-            } catch (queueError) {
-                console.error(
-                    "Create AI Job Error:",
-                    queueError
-                );
-
-                responseResult.aiStatus = "failed";
-                responseResult.aiRequestId = null;
-                responseResult.aiError =
-                    "ไม่สามารถสร้างคำแนะนำ AI ได้ในขณะนี้";
-
-                // ไม่ส่ง HTTP 500 เพราะ
-                // Rule Engine ตรวจสำเร็จแล้ว
-            }
-        }
+        // การส่งตรวจไม่สร้าง AI Job
+        // ผู้เรียนขอคำแนะนำผ่าน POST /api/submit/ai ภายหลัง
 
         // ==================================
         // 9. ส่งผลกลับ Frontend
@@ -531,4 +462,87 @@ exports.submitCode = async (req, res) => {
             ]
         });
     }
+};
+
+// ขอ AI เฉพาะคำตอบล่าสุดที่ตรวจและบันทึกไว้ โดยไม่รับ Prompt จากผู้เรียน
+exports.requestAIFeedback = async (req, res) => {
+    const userId = req.user?.id;
+    const { exercise_id, submissionId } = req.body || {};
+    if (!userId) return res.status(401).json({ message: "กรุณาเข้าสู่ระบบ" });
+    if (!Number.isSafeInteger(Number(exercise_id)) || Number(exercise_id) <= 0 ||
+        typeof submissionId !== "string" || !submissionId) {
+        return res.status(400).json({ message: "กรุณาส่งตรวจคำตอบก่อนขอคำแนะนำ AI" });
+    }
+    let client;
+    let job;
+    try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        const exerciseResult = await client.query(`
+            SELECT e.*, c.name AS language FROM exercises e
+            JOIN lessons l ON l.id = e.lesson_id
+            JOIN categories c ON c.id = l.category_id WHERE e.id = $1
+        `, [exercise_id]);
+        const exercise = exerciseResult.rows[0];
+        if (!exercise) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ message: "ไม่พบแบบฝึกหัด" });
+        }
+        await client.query("SELECT pg_advisory_xact_lock($1::integer, $2::integer)",
+            [Number(userId), Number(exercise.lesson_id)]);
+        const progress = await client.query(`SELECT submitted_codes FROM user_progress
+            WHERE user_id = $1 AND lesson_id = $2`, [userId, exercise.lesson_id]);
+        const saved = progress.rows[0]?.submitted_codes?.[String(exercise.id)];
+        if (!saved || saved.submissionId !== submissionId) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ message: "ผลส่งคำตอบเปลี่ยนแล้ว กรุณาส่งตรวจโค้ดอีกครั้ง" });
+        }
+        if (saved.passed || typeof saved.code !== "string") {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ message: "คำตอบนี้ไม่จำเป็นต้องขอคำแนะนำ AI" });
+        }
+        const existing = saved.aiRequestId && getJob(saved.aiRequestId, userId);
+        if (existing || saved.aiStatus === "completed") {
+            await client.query("COMMIT");
+            return res.json({
+                submissionId,
+                aiRequestId: existing?.id || saved.aiRequestId,
+                aiStatus: existing?.status || saved.aiStatus,
+                aiFeedback: existing?.feedback || saved.aiFeedback || "",
+                aiError: existing?.error || saved.aiError || ""
+            });
+        }
+        // สร้าง Prompt จากโค้ดและเงื่อนไขฝั่งเซิร์ฟเวอร์เท่านั้น
+        const testCases = await client.query(
+            "SELECT * FROM test_cases WHERE exercise_id = $1 ORDER BY id", [exercise.id]);
+        const language = String(exercise.language || "").toLowerCase();
+        const judge = language === "html" ? htmlJudge.check : language === "css" ? cssJudge.check :
+            language === "javascript" ? judgeJavaScript : null;
+        if (!judge) throw new Error("Unsupported language");
+        const result = await judge(saved.code, testCases.rows, {
+            userId, exerciseId: exercise.id, exerciseType: exercise.type
+        });
+        if (result.success || !result.aiPrompt?.trim()) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ message: "เงื่อนไขตรวจอาจเปลี่ยนแล้ว กรุณาส่งตรวจคำตอบอีกครั้ง" });
+        }
+        job = createJob({ userId, exerciseId: exercise.id, exerciseType: exercise.type,
+            language: exercise.language, prompt: result.aiPrompt, deferred: true });
+        await client.query(`UPDATE user_progress SET submitted_codes = jsonb_set(
+            submitted_codes, ARRAY[$3::text], (submitted_codes -> $3::text) || $4::jsonb, false)
+            WHERE user_id = $1 AND lesson_id = $2`,
+            [userId, exercise.lesson_id, String(exercise.id), JSON.stringify({
+                aiRequestId: job.id, aiStatus: "pending", aiFeedback: "", aiError: ""
+            })]);
+        await client.query("COMMIT");
+        startJob(job.id, userId);
+        return res.json({ submissionId, aiRequestId: job.id,
+            aiStatus: "pending", aiFeedback: "", aiError: "" });
+    } catch (error) {
+        if (client) await client.query("ROLLBACK").catch(() => {});
+        console.error("Request AI Feedback Error:", error);
+        return res.status(error.code === "AI_QUEUE_FULL" ? 503 : 500).json({
+            message: error.code === "AI_QUEUE_FULL" ? error.message : "ไม่สามารถขอคำแนะนำ AI ได้ กรุณาลองใหม่"
+        });
+    } finally { client?.release(); }
 };

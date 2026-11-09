@@ -1,621 +1,87 @@
-const mainMenus = [
-    { id: "home", label: "ภาพรวมระบบ", image: "home.png" },
-    { id: "lesson", label: "ระบบจัดการบทเรียน", image: "document.png" },
-    { id: "exercise", label: "ระบบจัดการแบบฝึกหัด", image: "book-alt.png" },
-    { id: "testcase", label: "ระบบจัดการเงื่อนไขการตรวจ", image: "list-check.png" },
-    { id: "ai-usage", label: "การใช้งาน AI / Tokens", symbol: "✦" },
-    { id: "members", label: "ระบบจัดการสมาชิก", image: "users.png" },
-];
 
-const languageMenus = [
-    { id: "html", label: "ภาษา HTML", image: "html-file.png" },
-    { id: "css", label: "ภาษา CSS", image: "file-css.png" },
-    { id: "javascript", label: "ภาษา JavaScript", image: "js.png" },
-];
+import { useState } from "react";
 
-function Sidebar({ page, setPage, collapsed, setCollapsed }) {
+// Kept as Sidebar.jsx so existing imports continue to work.
+// This component now renders the top navigation using Tailwind only.
+export function AdminIcon({ name, size = 20, className = "" }) {
+    const paths = {
+        home: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
+        lesson: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>,
+        exercise: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>,
+        testcase: <><path d="m3 6 2 2 3-3M3 13l2 2 3-3M12 7h8M12 14h8M4 20h.01M12 20h5" /></>,
+        "ai-usage": <path d="M12 3c.6 4.8 2.2 6.4 7 7-4.8.6-6.4 2.2-7 7-.6-4.8-2.2-6.4-7-7 4.8-.6 6.4-2.2 7-7Z" />,
+        members: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-5.5 6.5-5.5s6.5 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2.2.7 3.5 2.3 3.5 5.2" /></>,
+        code: <path d="m8 7-5 5 5 5m8-10 5 5-5 5" />,
+        search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+        bell: <><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" /></>,
+        sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>,
+        moon: <path d="M21 12.8A9 9 0 0 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
+        logout: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9" /></>,
+        refresh: <><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4" /></>,
+        plus: <path d="M12 5v14M5 12h14" />,
+        check: <path d="m5 12 4 4L19 6" />,
+        alert: <><path d="M12 3 2 21h20zM12 9v5M12 18h.01" /></>,
+        close: <path d="m6 6 12 12M18 6 6 18" />,
+        arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+    };
+    return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">{paths[name] || paths.code}</svg>;
+}
+
+const menus = [
+    { id: "home", label: "ภาพรวมระบบ", short: "ภาพรวม" },
+    { id: "lesson", label: "ระบบจัดการบทเรียน", short: "บทเรียน" },
+    { id: "exercise", label: "ระบบจัดการแบบฝึกหัด", short: "แบบฝึกหัด" },
+    { id: "testcase", label: "ระบบจัดการเงื่อนไขการตรวจ", short: "เงื่อนไขการตรวจ" },
+    { id: "ai-usage", label: "การใช้งาน AI และ Tokens", short: "AI / Tokens" },
+    { id: "members", label: "ระบบจัดการสมาชิก", short: "สมาชิก" },
+];
+const languages = [{ id: "html", label: "HTML" }, { id: "css", label: "CSS" }, { id: "javascript", label: "JavaScript" }];
+const toolButton = "grid size-10 shrink-0 place-items-center rounded-full bg-[var(--ka-card)] text-[var(--ka-ink)] shadow-[var(--ka-shadow)] transition-colors hover:bg-[var(--ka-soft)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--ka-accent)] sm:size-11";
+
+export default function Sidebar({ page, setPage, theme = "light", setTheme, adminName = "Admin", searchOpen = false, onToggleSearch, onShowWarnings }) {
+    const [languagesOpen, setLanguagesOpen] = useState(false);
+    const isLanguage = languages.some((item) => item.id === page);
+    const navigate = (next) => { setLanguagesOpen(false); setPage(next); };
     const handleLogout = () => {
         localStorage.removeItem("user");
         localStorage.removeItem("token");
         window.location.href = "/login";
     };
-
-    const renderMenu = (menu) => (
-        <button
-            key={menu.id}
-            type="button"
-            className={`cs-menu ${page === menu.id ? "is-active" : ""}`}
-            onClick={() => setPage(menu.id)}
-            title={menu.label}
-            aria-label={menu.label}
-            aria-current={page === menu.id ? "page" : undefined}
-        >
-            <span
-                className={`cs-icon cs-icon-${menu.id}`}
-                aria-hidden="true"
-            >
-                {menu.image ? (
-                    <img
-                        src={`/assets/icon/sidbar/${menu.image}`}
-                        alt=""
-                    />
-                ) : (
-                    menu.symbol
-                )}
-            </span>
-
-            <span className="cs-label">{menu.label}</span>
-
-            <span className="cs-menu-arrow" aria-hidden="true">
-                ›
-            </span>
-        </button>
-    );
+    const navButton = (active) => `group flex h-11 shrink-0 items-center justify-center rounded-full px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ka-accent)] ${active ? "bg-linear-to-br from-[#a594f3] to-[#8068e6] text-white shadow-[0_6px_18px_#8068e650]" : "text-[var(--ka-muted)] hover:bg-[var(--ka-soft)] hover:text-[var(--ka-ink)]"}`;
+    const labelClass = (active) => `overflow-hidden whitespace-nowrap transition-all duration-300 motion-reduce:transition-none ${active ? "ml-2 max-w-40 opacity-100" : "max-w-0 opacity-0 group-hover:ml-2 group-hover:max-w-40 group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:max-w-40 group-focus-visible:opacity-100"}`;
 
     return (
-        <aside
-            className={`cs-sidebar ${collapsed ? "is-collapsed" : ""}`}
-            aria-label="เมนูผู้ดูแลระบบ"
-        >
-            <style>{sidebarCss}</style>
-
-            <header className="cs-brand">
-                <button
-                    type="button"
-                    className="cs-logo"
-                    onClick={() => setCollapsed(!collapsed)}
-                    aria-label={collapsed ? "ขยายเมนู" : "ย่อเมนู"}
-                    title={collapsed ? "ขยายเมนู" : "ย่อเมนู"}
-                    aria-expanded={!collapsed}
-                    aria-controls="admin-sidebar-navigation"
-                >
-                    A
+        <header className="mb-6" onKeyDown={(event) => { if (event.key === "Escape") { setLanguagesOpen(false); event.currentTarget.querySelector('[aria-controls="ka-language-menu"]')?.focus(); } }}>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4 xl:flex-nowrap">
+                <button type="button" onClick={() => navigate("home")} className="flex shrink-0 items-center gap-3 rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ka-accent)]" aria-label="Kodivana ภาพรวมผู้ดูแลระบบ">
+                    <img
+    src="/assets/logo/logo.png"
+    alt=""
+    className="size-11 shrink-0 object-contain sm:size-12"
+/>
+                    <span className="hidden sm:block"><strong className="block text-lg font-semibold leading-tight">Kodivana</strong><span className="text-xs text-[var(--ka-muted)]">พื้นที่ผู้ดูแลระบบ</span></span>
                 </button>
 
-                <div className="cs-brand-copy">
-                    <strong>Admin</strong>
-                    <span>Coding Learning</span>
+                <nav className="order-3 flex w-full min-w-0 overflow-x-auto py-1 xl:order-0 xl:w-auto xl:flex-1 xl:justify-center" aria-label="เมนูผู้ดูแลระบบ">
+                    <div className="flex w-max items-center gap-0.5 rounded-full bg-[var(--ka-card)] p-1.5 shadow-[var(--ka-shadow)]">
+                        {menus.map((menu) => <button key={menu.id} type="button" className={navButton(page === menu.id)} onClick={() => navigate(menu.id)} aria-label={menu.label} title={menu.label} aria-current={page === menu.id ? "page" : undefined}><AdminIcon name={menu.id} /><span className={labelClass(page === menu.id)}>{menu.short}</span></button>)}
+                        <button type="button" className={navButton(isLanguage || languagesOpen)} onClick={() => setLanguagesOpen((current) => !current)} aria-label="เลือกข้อมูลภาษา" title="ข้อมูลภาษา" aria-expanded={languagesOpen} aria-controls="ka-language-menu" aria-current={isLanguage ? "page" : undefined}><AdminIcon name="code" /><span className={labelClass(isLanguage || languagesOpen)}>ข้อมูลภาษา</span></button>
+                    </div>
+                </nav>
+
+                <div className="flex shrink-0 items-center gap-2">
+                    <button type="button" className={toolButton} onClick={onToggleSearch} aria-label="ค้นหาภายในภาพรวมระบบ" title="ค้นหา" aria-expanded={searchOpen} aria-controls={searchOpen ? "ka-dashboard-search" : undefined}><AdminIcon name="search" /></button>
+                    <button type="button" className={toolButton} onClick={onShowWarnings} aria-label="ดูรายการที่ต้องตรวจสอบ" title="รายการที่ต้องตรวจสอบ"><AdminIcon name="bell" /></button>
+                    <button type="button" className={toolButton} onClick={() => setTheme?.((current) => current === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "เปลี่ยนเป็นโหมดกลางวัน" : "เปลี่ยนเป็นโหมดกลางคืน"} title={theme === "dark" ? "เปลี่ยนเป็นโหมดกลางวัน" : "เปลี่ยนเป็นโหมดกลางคืน"}><AdminIcon name={theme === "dark" ? "sun" : "moon"} /></button>
+                    <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-linear-to-br from-[#a594f3] to-[#7a62e3] font-semibold text-white sm:grid" title={adminName} aria-label={adminName}>{Array.from(adminName.trim() || "A")[0].toUpperCase()}</span>
+                    <button type="button" className={toolButton} onClick={handleLogout} aria-label="ออกจากระบบ" title="ออกจากระบบ"><AdminIcon name="logout" /></button>
                 </div>
+            </div>
 
-                <span className="cs-brand-mark" aria-hidden="true">
-                    ✧
-                </span>
-            </header>
-
-            <nav
-                className="cs-navigation"
-                id="admin-sidebar-navigation"
-                aria-label="หน้าจัดการ"
-            >
-                <section className="cs-section" aria-label="เมนูหลัก">
-                    <h2 className="cs-heading">
-                        <i aria-hidden="true" />
-                        <span>เมนูหลัก</span>
-                    </h2>
-
-                    <div className="cs-menu-list">
-                        {mainMenus.map(renderMenu)}
-                    </div>
-                </section>
-
-                <div className="cs-divider" />
-
-                <section
-                    className="cs-section"
-                    aria-label="ข้อมูลแต่ละภาษา"
-                >
-                    <h2 className="cs-heading">
-                        <i aria-hidden="true" />
-                        <span>ข้อมูลภาษา</span>
-                    </h2>
-
-                    <div className="cs-menu-list">
-                        {languageMenus.map(renderMenu)}
-                    </div>
-                </section>
-            </nav>
-
-            <footer className="cs-footer">
-                <button
-                    type="button"
-                    className="cs-menu cs-logout"
-                    onClick={handleLogout}
-                    title="ออกจากระบบ"
-                    aria-label="ออกจากระบบ"
-                >
-                    <span className="cs-icon" aria-hidden="true">
-                        ↪
-                    </span>
-
-                    <span className="cs-label">ออกจากระบบ</span>
-                </button>
-            </footer>
-        </aside>
+            {languagesOpen && <div id="ka-language-menu" className="mt-3 flex flex-wrap justify-center gap-2 rounded-2xl bg-[var(--ka-card)] p-3 shadow-[var(--ka-shadow)]" aria-label="เลือกภาษาที่ต้องการจัดการ">{languages.map((language) => <button key={language.id} type="button" onClick={() => navigate(language.id)} aria-current={page === language.id ? "page" : undefined} className={`rounded-full px-5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--ka-accent)] ${page === language.id ? "bg-[var(--ka-accent)] text-white" : "bg-[var(--ka-soft)] text-[var(--ka-accent)] hover:bg-[var(--ka-line)]"}`}>{language.label}</button>)}</div>}
+        </header>
     );
 }
 
-const sidebarCss = `
-@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap');
 
-.cs-sidebar,
-.cs-sidebar * {
-    box-sizing: border-box;
-    font-family: 'Prompt', sans-serif;
-}
 
-.cs-sidebar {
-    --cs-ink: #2c2842;
-    --cs-muted: #807b9c;
-    --cs-accent: #7d63e8;
-
-    --cs-line: rgba(255, 255, 255, .75);
-    --cs-glass: rgba(255, 255, 255, .48);
-    --cs-soft: rgba(255, 255, 255, .36);
-    --cs-active: rgba(255, 255, 255, .8);
-    --cs-icon: rgba(255, 255, 255, .62);
-    --cs-danger: #b34765;
-
-    position: sticky;
-    top: 0;
-    z-index: 40;
-
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-
-    width: 282px;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-
-    color: var(--cs-ink);
-    border-right: 1px solid var(--cs-line);
-
-    background:
-        radial-gradient(
-            circle at 5% 8%,
-            #c8baf85c,
-            transparent 45%
-        ),
-        radial-gradient(
-            circle at 10% 95%,
-            #ffd4bf80,
-            transparent 48%
-        ),
-        linear-gradient(
-            160deg,
-            #eeebf8e6,
-            #f5eaf3e6 60%,
-            #fbe5dae6
-        );
-
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-
-    box-shadow: 6px 0 28px #6450860a;
-
-    transition:
-        width .3s cubic-bezier(.22, 1, .36, 1);
-}
-
-/* โหมดกลางคืน: ใช้ data-theme เดียวกับแดชบอร์ด */
-html[data-theme="dark"] .cs-sidebar {
-    --cs-ink: #eee8fa;
-    --cs-muted: #b3a8cc;
-    --cs-accent: #bba5ff;
-
-    --cs-line: rgba(244, 232, 255, .12);
-    --cs-glass: rgba(54, 43, 76, .62);
-    --cs-soft: rgba(246, 231, 255, .04);
-    --cs-active: rgba(185, 158, 241, .15);
-    --cs-icon: rgba(246, 231, 255, .09);
-    --cs-danger: #f3a3b6;
-
-    background:
-        radial-gradient(
-            circle at 0 0,
-            #60439055,
-            transparent 50%
-        ),
-        radial-gradient(
-            circle at 0 100%,
-            #89504b40,
-            transparent 50%
-        ),
-        linear-gradient(
-            160deg,
-            #252035f5,
-            #32263cf5 65%,
-            #3b2b32f5
-        );
-
-    color-scheme: dark;
-}
-
-.cs-sidebar button {
-    font: inherit;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.cs-sidebar button:focus-visible {
-    outline: 3px solid var(--cs-accent);
-    outline-offset: 2px;
-}
-
-/* ส่วนแบรนด์ */
-.cs-brand {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-
-    min-height: 100px;
-    padding: 22px 20px;
-    flex-shrink: 0;
-
-    border-bottom: 1px solid var(--cs-line);
-}
-
-.cs-logo {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-
-    width: 46px;
-    height: 46px;
-
-    border: 1px solid #ffffff65;
-    border-radius: 16px;
-
-    background: linear-gradient(
-        135deg,
-        #a18af4,
-        #7356da
-    );
-
-    color: #fff;
-    font-size: 25px !important;
-    font-weight: 600 !important;
-
-    box-shadow: 0 7px 20px #7d63e82b;
-    transition: transform .2s;
-}
-
-.cs-logo:hover {
-    transform: translateY(-2px) rotate(-4deg);
-}
-
-.cs-logo:active {
-    transform: scale(.95);
-}
-
-.cs-brand-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.cs-brand-copy strong {
-    font-size: 23px;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -.6px;
-}
-
-.cs-brand-copy span {
-    font-size: 11px;
-    color: var(--cs-muted);
-    white-space: nowrap;
-}
-
-.cs-brand-mark {
-    margin-left: auto;
-    color: var(--cs-accent);
-    font-size: 24px;
-}
-
-/* พื้นที่เมนู */
-.cs-navigation {
-    flex: 1;
-    min-height: 0;
-
-    overflow-y: auto;
-    overflow-x: hidden;
-
-    padding: 23px 13px;
-
-    scrollbar-width: thin;
-    scrollbar-color: var(--cs-accent) transparent;
-}
-
-.cs-heading {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-
-    margin: 0 12px 12px;
-    min-height: 18px;
-
-    color: var(--cs-muted);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: .4px;
-}
-
-.cs-heading i {
-    width: 6px;
-    height: 6px;
-    flex-shrink: 0;
-
-    border-radius: 2px;
-    background: var(--cs-accent);
-    transform: rotate(45deg);
-}
-
-.cs-menu-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-/* ปุ่มเมนู */
-.cs-menu {
-    position: relative;
-
-    display: flex;
-    align-items: center;
-    gap: 10px;
-
-    min-height: 53px;
-    width: 100%;
-    padding: 7px 10px;
-
-    border: 1px solid transparent;
-    border-radius: 17px;
-
-    background: var(--cs-soft);
-    color: var(--cs-muted);
-    text-align: left;
-
-    transition:
-        background .2s,
-        color .2s,
-        transform .2s,
-        box-shadow .2s;
-}
-
-.cs-menu:hover {
-    background: var(--cs-glass);
-    color: var(--cs-ink);
-    transform: translateX(2px);
-}
-
-.cs-menu:active {
-    transform: scale(.98);
-}
-
-.cs-menu.is-active {
-    color: var(--cs-accent);
-    background: var(--cs-active);
-    border-color: var(--cs-line);
-
-    box-shadow: 0 5px 18px #6d519b0b;
-}
-
-.cs-menu.is-active::before {
-    content: '';
-    position: absolute;
-
-    left: -1px;
-    top: 17px;
-    bottom: 17px;
-
-    width: 3px;
-    border-radius: 0 4px 4px 0;
-
-    background: var(--cs-accent);
-}
-
-/* กรอบไอคอน */
-.cs-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-
-    width: 36px;
-    height: 36px;
-
-    border-radius: 12px;
-    border: 1px solid var(--cs-line);
-
-    background: var(--cs-icon);
-    color: var(--cs-accent);
-    font-size: 22px;
-
-    transition: transform .2s;
-}
-
-.cs-icon img {
-    display: block;
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-}
-
-.cs-menu:hover .cs-icon {
-    transform: translateY(-1px);
-}
-
-.cs-menu.is-active .cs-icon {
-    background: #bda8f42b;
-}
-
-.cs-icon-html {
-    background: #ffb68c30;
-}
-
-.cs-icon-css {
-    background: #bda8f430;
-}
-
-.cs-icon-javascript {
-    background: #f5d47635;
-}
-
-.cs-label {
-    flex: 1;
-    min-width: 0;
-
-    font-size: 12.5px;
-    font-weight: 400;
-    line-height: 1.65;
-    white-space: normal;
-}
-
-.cs-menu.is-active .cs-label {
-    font-weight: 500;
-}
-
-.cs-menu-arrow {
-    font-size: 20px;
-    opacity: 0;
-
-    transform: translateX(-3px);
-    transition: opacity .2s, transform .2s;
-}
-
-.cs-menu:hover .cs-menu-arrow,
-.cs-menu.is-active .cs-menu-arrow {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-.cs-divider {
-    height: 1px;
-    margin: 22px 10px;
-    background: var(--cs-line);
-}
-
-/* ออกจากระบบ */
-.cs-footer {
-    flex-shrink: 0;
-    border-top: 1px solid var(--cs-line);
-    padding: 13px;
-    background: var(--cs-soft);
-}
-
-.cs-logout:hover {
-    color: var(--cs-danger);
-    background: #e889a015;
-}
-
-.cs-logout .cs-icon {
-    color: var(--cs-danger);
-    background: #e889a015;
-}
-
-/* ย่อ Sidebar */
-.cs-sidebar.is-collapsed {
-    width: 82px;
-}
-
-.cs-sidebar.is-collapsed .cs-brand {
-    padding: 22px 0;
-    justify-content: center;
-}
-
-.cs-sidebar.is-collapsed .cs-brand-copy,
-.cs-sidebar.is-collapsed .cs-brand-mark,
-.cs-sidebar.is-collapsed .cs-label,
-.cs-sidebar.is-collapsed .cs-menu-arrow,
-.cs-sidebar.is-collapsed .cs-heading span {
-    display: none;
-}
-
-.cs-sidebar.is-collapsed .cs-navigation {
-    padding: 23px 10px;
-}
-
-.cs-sidebar.is-collapsed .cs-menu {
-    justify-content: center;
-    padding: 7px 0;
-}
-
-.cs-sidebar.is-collapsed .cs-heading {
-    justify-content: center;
-    margin: 0 0 12px;
-}
-
-.cs-sidebar.is-collapsed .cs-footer {
-    padding: 13px 10px;
-}
-
-/* Tablet */
-@media (max-width: 900px) and (min-width: 641px) {
-    .cs-sidebar:not(.is-collapsed) {
-        width: 250px;
-    }
-
-    .cs-brand {
-        padding-inline: 16px;
-    }
-
-    .cs-navigation {
-        padding-inline: 10px;
-    }
-}
-
-/* Mobile: แสดงเป็นแถบไอคอนเพื่อเหลือพื้นที่ให้เนื้อหา */
-@media (max-width: 640px) {
-    .cs-sidebar {
-        width: 72px;
-    }
-
-    .cs-brand {
-        padding: 18px 0;
-        justify-content: center;
-        min-height: 86px;
-    }
-
-    .cs-brand-copy,
-    .cs-brand-mark,
-    .cs-label,
-    .cs-menu-arrow,
-    .cs-heading span {
-        display: none;
-    }
-
-    .cs-navigation {
-        padding: 18px 8px;
-    }
-
-    .cs-menu {
-        justify-content: center;
-        padding: 7px 0;
-    }
-
-    .cs-heading {
-        justify-content: center;
-        margin: 0 0 12px;
-    }
-
-    .cs-footer {
-        padding: 12px 8px;
-    }
-
-    .cs-sidebar.is-collapsed {
-        width: 72px;
-    }
-}
-
-/* เคารพการตั้งค่าลดการเคลื่อนไหวของผู้ใช้ */
-@media (prefers-reduced-motion: reduce) {
-    .cs-sidebar,
-    .cs-sidebar * {
-        transition: none !important;
-    }
-}
-`;
-
-export default Sidebar;

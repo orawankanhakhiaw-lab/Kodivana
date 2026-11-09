@@ -405,8 +405,10 @@ async function requestAI(
                         }
                     ],
 
-                    max_completion_tokens:
-                        budget.maxOutputTokens
+                    ...(category === "basic" && model === "openai/gpt-oss-20b"
+    ? { reasoning_effort: "low" }
+    : {}),
+max_completion_tokens: budget.maxOutputTokens
                 },
                 {
                     signal,

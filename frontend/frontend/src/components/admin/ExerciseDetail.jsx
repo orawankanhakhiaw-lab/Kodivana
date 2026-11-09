@@ -14,7 +14,7 @@ function ExerciseDetail() {
     useEffect(() => {
 
     // โหลด Exercise
-    fetch(`https://codelab-api-b0no.onrender.com/api/exercises/${id}`)
+    fetch(`http://localhost:5000/api/exercises/${id}`)
         .then((res) => res.json())
         .then((data) => {
 
@@ -23,7 +23,7 @@ function ExerciseDetail() {
         });
 
     // โหลด Test Cases
-    fetch(`https://codelab-api-b0no.onrender.com/api/admin/exercises/${id}/testcases`)
+    fetch(`http://localhost:5000/api/admin/exercises/${id}/testcases`)
         .then((res) => res.json())
         .then((data) => {
 

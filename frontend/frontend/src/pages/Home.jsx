@@ -1,5 +1,8 @@
+
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
 /* ---------- Icons ---------- */
 function Icon({ children, size = 22 }) {
@@ -243,8 +246,9 @@ function CodePreview() {
                     }`}
                 >
                     <div className="hp-result-page">
+                        <span className="hp-result-mark" aria-hidden="true">{"</>"}</span>
                         <span className="hp-result-heading">
-                            สวัสดี Coder!
+                            สวัสดี <strong>Coder!</strong>
                         </span>
                         <span className="hp-result-button">เริ่มเลย</span>
                     </div>
@@ -283,11 +287,115 @@ function AnimatedStart({ children, className = "", to = "/register" }) {
 }
 
 /* ---------- Home ---------- */
+function CoursePreview({ category, onDismiss }) {
+    const dialogRef = useRef(null);
+    const [result, setResult] = useState({ status: "loading", lessons: [] });
+    const [attempt, setAttempt] = useState(0);
+    const categoryId = category.id;
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        dialog.showModal();
+        return () => dialog.close();
+    }, []);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadLessons() {
+            try {
+                const response = await fetch(
+                    `${API_BASE}/api/categories/${encodeURIComponent(categoryId)}/lessons`,
+                    { signal: controller.signal }
+                );
+                if (!response.ok) throw new Error("Unable to load lessons");
+                const lessons = await response.json();
+                if (!Array.isArray(lessons)) throw new Error("Unexpected lesson response");
+                if (!controller.signal.aborted) {
+                    setResult({ status: "ready", lessons });
+                }
+            } catch {
+                if (!controller.signal.aborted) {
+                    setResult({ status: "error", lessons: [] });
+                }
+            }
+        }
+
+        loadLessons();
+        return () => controller.abort();
+    }, [categoryId, attempt]);
+
+    function dismiss() {
+        dialogRef.current.close();
+        onDismiss();
+    }
+
+    return (
+        <dialog
+            ref={dialogRef}
+            className="hp-course-dialog"
+            aria-labelledby="hp-course-dialog-title"
+            onCancel={(event) => {
+                event.preventDefault();
+                dismiss();
+            }}
+            onClick={(event) => {
+                if (event.target === event.currentTarget) dismiss();
+            }}
+        >
+            <div className="hp-course-dialog-inner">
+                <header className="hp-course-dialog-head">
+                    <div>
+                        <span className="hp-course-dialog-kicker">หลักสูตร Kodivana</span>
+                        <h2 id="hp-course-dialog-title">บทเรียน {category.name}</h2>
+                    </div>
+                    <button type="button" className="hp-course-dialog-close" aria-label="ปิดรายการบทเรียน" onClick={dismiss}>×</button>
+                </header>
+
+                <div className="hp-course-dialog-body">
+                    {result.status === "loading" && <p role="status">กำลังโหลดหัวข้อบทเรียน…</p>}
+                    {result.status === "error" && (
+                        <div>
+                            <p role="alert">โหลดหัวข้อบทเรียนไม่สำเร็จ</p>
+                            <button
+                                type="button"
+                                className="hp-course-retry"
+                                onClick={() => {
+                                    setResult({ status: "loading", lessons: [] });
+                                    setAttempt((previous) => previous + 1);
+                                }}
+                            >
+                                ลองอีกครั้ง
+                            </button>
+                        </div>
+                    )}
+                    {result.status === "ready" && (result.lessons.length ? (
+                        <ol className="hp-course-lesson-list">
+                            {result.lessons.map((lesson, index) => (
+                                <li key={lesson.id}>
+                                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                                    {lesson.title}
+                                </li>
+                            ))}
+                        </ol>
+                    ) : <p role="status">ยังไม่มีหัวข้อบทเรียนในหลักสูตรนี้</p>)}
+                </div>
+
+                <footer className="hp-course-dialog-footer">
+                    <p>เข้าสู่ระบบเพื่ออ่านบทเรียนและทำแบบฝึกหัด</p>
+                    <Link className="hp-course-preview-button" to="/login">เข้าเรียน </Link>
+                </footer>
+            </div>
+        </dialog>
+    );
+}
+
 function Home() {
     const pageRef = useRef(null);
     const coursesRef = useRef(null);
 
     const [categories, setCategories] = useState([]);
+    const [previewCategory, setPreviewCategory] = useState(null);
     const [loading, setLoading] = useState(true);
     const [activeSection, setActiveSection] = useState("home");
     const [scrolled, setScrolled] = useState(false);
@@ -320,7 +428,7 @@ function Home() {
         async function loadCategories() {
             try {
                 const response = await fetch(
-                    "https://codelab-api-b0no.onrender.com/api/categories",
+                    `${API_BASE}/api/categories`,
                     { signal: controller.signal }
                 );
 
@@ -498,7 +606,11 @@ function Home() {
         aria-label="Kodivana หน้าหลัก"
     >
         <span className="hp-dock-mark">
-            <Icon size={20}>{icons.code}</Icon>
+            <img
+            className="hp-dock-logo-image"
+            src="/assets/logo/logo.png"
+            alt=""
+        />
         </span>
         <b>Kodivana</b>
     </Link>
@@ -701,7 +813,14 @@ function Home() {
                                                         </p>
 
                                                         <div className="hp-course-bottom">
-                                                            <AnimatedStart className="hp-start-course">{`เริ่มเรียน ${item.name}`}</AnimatedStart>
+                                                            <button
+                                                                type="button"
+                                                                className="hp-course-preview-button"
+                                                                aria-haspopup="dialog"
+                                                                onClick={() => setPreviewCategory(item)}
+                                                            >
+                                                                ดูหัวข้อ {item.name} 
+                                                            </button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -777,6 +896,13 @@ function Home() {
                     </footer>
                 </div>
             </main>
+            {previewCategory && (
+                <CoursePreview
+                    key={previewCategory.id}
+                    category={previewCategory}
+                    onDismiss={() => setPreviewCategory(null)}
+                />
+            )}
         </div>
     );
 }
@@ -2029,6 +2155,129 @@ html:has(.hp) { scroll-behavior: smooth; }
 }
 .hp-home-v2.dark.hp-scrolled .hp-dock-logo {
     background: rgba(19,22,60,.94);
+}
+
+/* Laptop output */
+.hp-home-v2 .hp-result-page {
+    align-items: center;
+    gap: clamp(5px, 1vw, 15px);
+    padding: clamp(8px, 1.6vw, 22px);
+    text-align: center;
+    color: #252653;
+    background: radial-gradient(circle at 14% 14%, #d9edff, transparent 44%),
+        radial-gradient(circle at 88% 85%, #e4d4ff, transparent 45%), #f9f7ff;
+    border: 1px solid #ffffffd9;
+}
+.hp-home-v2.dark .hp-result-page {
+    color: #fff;
+    background: radial-gradient(circle at 14% 14%, #303c77, transparent 55%),
+        radial-gradient(circle at 88% 85%, #533d81, transparent 55%), #242547;
+    border-color: #b8adff55;
+}
+.hp-result-mark {
+    display: grid;
+    place-items: center;
+    min-width: 2.35em;
+    min-height: 2.15em;
+    padding: 0 5px;
+    border-radius: .65em;
+    color: #fff;
+    font-size: clamp(10px, 1.2vw, 17px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #5272dc, #7955d7);
+    box-shadow: 0 5px 13px #4e3c9b42;
+}
+.hp-home-v2 .hp-result-heading { font-size: clamp(15px, 2.05vw, 32px); font-weight: 700; line-height: 1.25; }
+.hp-result-heading strong { color: #5b45bb; }
+.hp-home-v2.dark .hp-result-heading strong { color: #d6c4ff; }
+.hp-result-page .hp-result-button {
+    padding: .32em .85em;
+    border: 0;
+    border-radius: 999px;
+    background: #3f4594;
+    color: #fff;
+    font-size: clamp(9px, 1vw, 13px);
+    font-weight: 600;
+}
+
+/* Public lesson titles */
+.hp .hp-course-preview-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65em;
+    min-height: 44px;
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #405ac3;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.hp-course-bottom .hp-course-preview-button { width: 100%; }
+.hp .hp-course-preview-button:hover { background: #3045a4; color: white; }
+.hp-course-dialog {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    width: min(560px, calc(100% - 28px));
+    max-height: min(86vh, 740px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid #cbd8f0;
+    border-radius: 24px;
+    background: #f8faff;
+    color: #19264e;
+    box-shadow: 0 22px 72px #18284944;
+}
+.hp.dark .hp-course-dialog { background: #202146; color: #f3f2ff; border-color: #52527f; }
+.hp-course-dialog::backdrop { background: #0e173a99; }
+body:has(.hp-course-dialog[open]) { overflow: hidden; }
+.hp-course-dialog-inner { padding: clamp(16px, 4vw, 28px); }
+.hp-course-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.hp-course-dialog-kicker { color: var(--accent); font-size: 13px; font-weight: 600; }
+.hp-course-dialog h2 { margin: 4px 0 0; font-size: clamp(19px, 4vw, 26px); color: inherit; }
+.hp-course-dialog-close, .hp-course-retry {
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+.hp-course-dialog-close { width: 42px; height: 42px; flex-shrink: 0; font-size: 24px; }
+.hp-course-retry { margin-top: 10px; padding: 7px 14px; }
+.hp-course-dialog-body { margin: 18px 0; }
+.hp-course-lesson-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.hp-course-lesson-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #e9effd;
+    overflow-wrap: anywhere;
+}
+.hp.dark .hp-course-lesson-list li { background: #30335e; }
+.hp-course-lesson-list li span { flex-shrink: 0; color: var(--accent); font-weight: 700; }
+.hp-course-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hp-course-dialog-footer p { font-size: 13px; color: var(--muted); }
+.hp .hp-dock-island.hp-dock-logo {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+.hp .hp-dock-logo .hp-dock-mark {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+.hp.hp-home-v2:not(.dark) .hp-dock-logo > b {
+    color: #fff;
 }
 `
 ;

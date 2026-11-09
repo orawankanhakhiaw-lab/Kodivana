@@ -75,7 +75,7 @@ const I = {
         </>
     ),
 };
-const API = "https://codelab-api-b0no.onrender.com/api/auth";
+const API = "http://localhost:5000/api/auth";
 const decorTokens = ["function()", "const", "<div>", "{ }", "return", "</>", "let", "async"];
 /* ---------- Left illustration ---------- */
 function RegisterIllustration() {
@@ -281,7 +281,9 @@ function Register() {
             setMessage("ยืนยันอีเมลสำเร็จ! กำลังไปหน้าเข้าสู่ระบบ...");
             setIsSuccess(true);
             redirectTimer.current = window.setTimeout(() => {
-                navigate("/login");
+                navigate("/login", {
+                    state: { registeredEmail: email.trim() },
+                });
             }, 1500);
         } catch (err) {
             console.error("Verify Email Error:", err);
@@ -414,13 +416,14 @@ function Register() {
                                     <Icon>{I.user}</Icon>
                                     <input
                                         id="name"
+                                        autoComplete="nickname"
                                         type="text"
                                         value={name}
                                         onChange={(event) =>
                                             setName(event.target.value)
                                         }
                                         //placeholder="ชื่อที่ต้องการให้เราเรียก"
-                                        autoComplete="username"
+                                        
                                         disabled={loading}
                                         required
                                     />
@@ -438,7 +441,7 @@ function Register() {
                                             setEmail(event.target.value)
                                         }
                                         //placeholder="example@email.com"
-                                        autoComplete="email"
+                                        autoComplete="username"
                                         disabled={loading}
                                         required
                                     />
@@ -943,6 +946,9 @@ body:has(.rg-v2) { margin:0; }
     .rg-v2.rg-glass .rg-panel { padding:16px 22px 14px; }
     .rg-v2.rg-glass .rg-form,.rg-grid { gap:8px; }
     .rg-v2.rg-glass .rg-input { height:40px; }
+}
+    .rg:not(.dark) .rg-form:not(.rg-verify) .rg-heading h1 {
+    color: #ffffff;
 }
 `;
 

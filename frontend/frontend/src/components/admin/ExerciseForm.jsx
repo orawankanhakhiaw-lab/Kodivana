@@ -1,9 +1,16 @@
+
 import RichTextEditor from "./RichTextEditor";
 import {
     useEffect,
     useRef,
     useState
 } from "react";
+import { adminFetch } from "../../utils/adminFetch";
+
+const FORM_CARD = "exf-card rounded-[28px] border border-[color:var(--cardline)] bg-[image:var(--card)] shadow-[var(--shadow)]";
+const FORM_STEP = "exf-step grid size-[34px] shrink-0 place-items-center rounded-[12px] bg-[image:var(--step-fill)] text-sm font-bold text-white shadow-[var(--step-shadow)]";
+const FIELD_SURFACE = "h-12 w-full rounded-full bg-[var(--field)] px-5 text-[14px] text-[var(--ink)] shadow-[var(--field-shadow)]";
+const FIELD_INPUT = `exf-input ${FIELD_SURFACE}`;
 
 /* =====================================================
    ICONS
@@ -69,15 +76,18 @@ const css = `
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 .exf {
-    --ink: #2a2d6b;
-    --muted: #7d82aa;
-    --card: rgba(255,255,255,.82);
-    --cardline: #fff;
-    --solid: #ffffff;
-    --soft: #f1efff;
-    --track: #ebe8fb;
-    --field: #f3f1ff;
-    --shadow: 0 10px 30px rgba(120,110,200,.12), 0 2px 6px rgba(120,110,200,.06);
+    --ink: #231a40;
+    --muted: #625983;
+    --card: linear-gradient(125deg, #f3eefc 0%, #ded7f1 100%);
+    --cardline: rgba(255, 255, 255, .82);
+    --solid: #f8f4ff;
+    --soft: #eee7fb;
+    --track: rgba(111, 82, 189, .18);
+    --field: #e6dff4;
+    --shadow: 14px 18px 38px rgba(89, 63, 144, .21), -8px -8px 26px rgba(255, 255, 255, .68);
+    --field-shadow: inset 4px 6px 10px rgba(88, 65, 144, .20), inset -4px -6px 10px rgba(255, 255, 255, .87);
+    --step-fill: linear-gradient(140deg, #8d70f1, #6748dd);
+    --step-shadow: 3px 5px 10px rgba(100, 69, 207, .32);
     width: 100%;
     min-width: 0;
     font-family: 'Prompt', 'Sarabun', sans-serif;
@@ -85,15 +95,18 @@ const css = `
 }
 :root[data-theme="dark"] .exf,
 .exf[data-theme="dark"] {
-    --ink: #eceeff;
-    --muted: #a5aad4;
-    --card: rgba(34,36,82,.78);
-    --cardline: rgba(255,255,255,.08);
-    --solid: #1d1f4a;
-    --soft: #2b2e66;
-    --track: #2b2e66;
-    --field: #262a5c;
-    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --ink: #f1eafa;
+    --muted: #c0b4d5;
+    --card: linear-gradient(125deg, #3b3052, #302643);
+    --cardline: rgba(244, 232, 255, .15);
+    --solid: #392e4b;
+    --soft: #40324f;
+    --track: rgba(244, 232, 255, .14);
+    --field: #342947;
+    --shadow: 10px 14px 32px rgba(12, 8, 22, .28);
+    --field-shadow: inset 4px 5px 9px rgba(16, 10, 29, .46), inset -3px -4px 8px rgba(185, 163, 226, .10);
+    --step-fill: linear-gradient(140deg, #8769e9, #6543ce);
+    --step-shadow: 3px 5px 10px rgba(16, 10, 29, .36);
 }
 .exf, .exf * { box-sizing: border-box; }
 .exf h1, .exf h2, .exf h3, .exf p { margin: 0; }
@@ -116,21 +129,12 @@ const css = `
 .exf-head p { margin-top: 4px; font-size: 14px; color: var(--muted); }
 
 /* Cards */
-.exf-card {
-    margin-bottom: 22px; overflow: hidden; border-radius: 26px;
-    background: var(--card); border: 1px solid var(--cardline); box-shadow: var(--shadow); backdrop-filter: blur(14px);
-}
+.exf-card { margin-bottom: 22px; overflow: hidden; }
 .exf-card.raise { position: relative; z-index: 5; overflow: visible; }
-.exf-card-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--track); }
-.exf-step {
-    display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 14px;
-    font-size: 15px; font-weight: 700; color: #6d4de0; background: linear-gradient(145deg, #ede4ff, #d9c8ff);
-    box-shadow: inset 0 1px 0 #fff, 0 4px 10px rgba(120,110,200,.12);
-}
-:root[data-theme="dark"] .exf-step, .exf[data-theme="dark"] .exf-step { color: #d8ceff; background: #3a3478; box-shadow: none; }
+.exf-card-head { display: flex; align-items: center; gap: 12px; padding: 19px 24px; border-bottom: 1px solid var(--track); }
 .exf-card-head h2 { font-size: 17px; font-weight: 600; }
 .exf-card-head p { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
-.exf-card-body { padding: 22px; }
+.exf-card-body { padding: 22px 24px 24px; }
 
 /* Fields */
 .exf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
@@ -140,13 +144,11 @@ const css = `
 .exf-label { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .exf-req { color: #ec4899; }
 .exf-help { font-size: 12px; line-height: 1.6; color: var(--muted); }
-.exf-input, .exf-select {
-    width: 100%; height: 48px; padding: 0 18px; border: 2px solid transparent; border-radius: 999px; outline: 0;
-    font-size: 14.5px; color: var(--ink); background: var(--field);
-    transition: border-color .15s, box-shadow .15s;
+.exf-input, .exf-select { border: 0; transition: box-shadow .15s; }
+.exf-input::placeholder { color: var(--muted); opacity: 1; }
+.exf-input:focus, .exf-select:focus, .exf-dd-trigger.open {
+    box-shadow: var(--field-shadow), 0 0 0 2px #9475ec;
 }
-.exf-input::placeholder { color: var(--muted); opacity: .8; }
-.exf-input:focus, .exf-select:focus { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); }
 .exf-input:disabled, .exf-select:disabled { opacity: .55; cursor: not-allowed; }
 .exf-select { cursor: pointer; }
 
@@ -154,12 +156,8 @@ const css = `
 .exf-dd { position: relative; width: 100%; min-width: 0; }
 .exf-dd-trigger {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    width: 100%; height: 48px; padding: 0 16px 0 18px; border: 2px solid transparent; border-radius: 999px; outline: 0;
-    cursor: pointer; text-align: left; font-size: 14.5px; color: var(--ink); background: var(--field);
-    transition: border-color .15s, box-shadow .15s;
+    border: 0; cursor: pointer; text-align: left; transition: box-shadow .15s;
 }
-.exf-dd-trigger:hover:not(:disabled) { border-color: #c4b5fd; }
-.exf-dd-trigger.open, .exf-dd-trigger:focus-visible { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); }
 .exf-dd-trigger:disabled { opacity: .55; cursor: not-allowed; }
 .exf-dd-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exf-dd-text.placeholder { color: var(--muted); }
@@ -246,6 +244,11 @@ const css = `
 :root[data-theme="dark"] .exf-tiptap-editor code, :root[data-theme="dark"] .exf-view code,
 .exf[data-theme="dark"] .exf-tiptap-editor code, .exf[data-theme="dark"] .exf-view code { color: #d8ceff; background: #3a3478; }
 .exf-tiptap-editor mark, .exf-view mark { padding: .05rem .35rem; border-radius: .4rem; color: #2a2d6b; }
+
+.exf .rte-surface { background: var(--field); box-shadow: var(--field-shadow); }
+.exf .rte-surface:focus-within {
+    box-shadow: var(--field-shadow), inset 0 0 0 2px #9475ec;
+}
 
 /* Code box */
 .exf-code { overflow: hidden; border-radius: 22px; background: #1e1e1e; box-shadow: 0 14px 30px rgba(60,40,140,.22); }
@@ -338,11 +341,7 @@ const css = `
     .exf-footer, .exf-modal-foot { flex-direction: column-reverse; align-items: stretch; }
     .exf-modal-head, .exf-modal-body, .exf-modal-foot { padding-left: 16px; padding-right: 16px; }
 }
-/* Dashboard glass palette; scoped to this component. */
-.exf{--ink:#2c2842;--muted:#807b9c;--card:rgba(255,255,255,.5);--cardline:rgba(255,255,255,.75);--solid:#f7f3ff;--soft:#eee7fb;--track:rgba(125,99,232,.12);--field:rgba(255,255,255,.5);--shadow:0 8px 25px #6450860a;font-family:'Prompt',sans-serif}
-:root[data-theme="dark"] .exf,.exf[data-theme="dark"]{--ink:#eee8fa;--muted:#b3a8cc;--card:rgba(54,43,76,.62);--cardline:rgba(244,232,255,.12);--solid:#392e4b;--soft:#40324f;--track:rgba(244,232,255,.12);--field:rgba(246,231,255,.06);--shadow:none}
 .exf-head h1{background:none;color:var(--ink);font-weight:500}
-.exf-card{box-shadow:var(--shadow);border-radius:24px}
 .exf-btn.primary{background:linear-gradient(135deg,#8f78f2,#6a50dc)}
 
 .exf-edit-actions{display:flex;justify-content:flex-end;margin-bottom:14px}
@@ -477,7 +476,7 @@ function Dropdown({
                 onClick={() =>
                     setOpen(previous => !previous)
                 }
-                className={`exf-dd-trigger ${
+                className={`exf-dd-trigger ${FIELD_SURFACE} ${
                     open ? "open" : ""
                 }`}
             >
@@ -978,7 +977,7 @@ const resetForm = () => {
     ) {
         return path.startsWith("http")
             ? path
-            : `https://codelab-api-b0no.onrender.com${path}`;
+            : `http://localhost:5000${path}`;
     }
 
     return "";
@@ -1009,14 +1008,14 @@ const currentExpectedOutputImageUrl =
                 setSaving(true);
 
                 let url =
-                    "https://codelab-api-b0no.onrender.com/api/admin/exercises";
+                    "http://localhost:5000/api/admin/exercises";
 
                 let method = "POST";
 
                 if (editingExercise) {
 
                     url =
-                        `https://codelab-api-b0no.onrender.com/api/admin/exercises/${editingExercise.id}`;
+                        `http://localhost:5000/api/admin/exercises/${editingExercise.id}`;
 
                     method = "PUT";
 
@@ -1049,7 +1048,7 @@ if (removeExpectedOutputImage) {
     payload.append("remove_expected_output_image", "true");
 }
 
-const response = await fetch(url, {
+const response = await adminFetch(url, {
     method,
     body: payload
 });
@@ -1195,11 +1194,11 @@ const response = await fetch(url, {
                 SECTION 1
             ===================================================== */}
 
-            <div className="exf-card raise">
+            <div className={`${FORM_CARD} raise`}>
 
                 <div className="exf-card-head">
 
-                    <span className="exf-step">
+                    <span className={FORM_STEP}>
                         1
                     </span>
 
@@ -1333,11 +1332,11 @@ const response = await fetch(url, {
                 SECTION 2
             ===================================================== */}
 
-            <div className="exf-card">
+            <div className={FORM_CARD}>
 
                 <div className="exf-card-head">
 
-                    <span className="exf-step">
+                    <span className={FORM_STEP}>
                         2
                     </span>
 
@@ -1393,7 +1392,7 @@ const response = await fetch(url, {
                 SECTION 3
             ===================================================== */}
 
-            <section className="exf-card" aria-label="โค้ดตั้งต้นของแบบฝึกหัด">
+            <section className={FORM_CARD} aria-label="โค้ดตั้งต้นของแบบฝึกหัด">
                 <div className="exf-card-head"><div><h2>โค้ดตั้งต้น</h2><p>กำหนดโค้ดที่ผู้เรียนจะเห็นเมื่อเริ่มทำโจทย์นี้</p></div></div>
                 <div className="exf-card-body exf-starters">
                     {String(selectedLanguage).toLowerCase() === "css" && <div className="exf-field">
@@ -1413,11 +1412,11 @@ const response = await fetch(url, {
                 </div>
             </section>
 
-            <div className="exf-card">
+            <div className={FORM_CARD}>
 
                 <div className="exf-card-head">
 
-                    <span className="exf-step">
+                    <span className={FORM_STEP}>
                         3
                     </span>
 
@@ -1495,7 +1494,7 @@ const response = await fetch(url, {
                                         ? "เช่น 60"
                                         : "ใช้ได้เฉพาะ Challenge"
                                 }
-                                className="exf-input"
+                                className={FIELD_INPUT}
                             />
 
                             <span className="exf-help">
@@ -1517,11 +1516,11 @@ const response = await fetch(url, {
                 SECTION 4
             ===================================================== */}
 
-            <div className="exf-card">
+            <div className={FORM_CARD}>
 
                 <div className="exf-card-head">
 
-                    <span className="exf-step">
+                    <span className={FORM_STEP}>
                         4
                     </span>
 
@@ -1556,7 +1555,7 @@ const response = await fetch(url, {
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={handleImageChange}
-            className="exf-input"
+            className={FIELD_INPUT}
         />
 
         {(() => {
@@ -1569,7 +1568,7 @@ const response = await fetch(url, {
 
             const oldImageUrl = oldPath.startsWith("http")
                 ? oldPath
-                : `https://codelab-api-b0no.onrender.com${oldPath}`;
+                : `http://localhost:5000${oldPath}`;
 
             const previewUrl =
                 imagePreviewUrl ||

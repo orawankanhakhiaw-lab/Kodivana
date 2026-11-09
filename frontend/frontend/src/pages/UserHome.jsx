@@ -51,7 +51,7 @@ const I = {
     ),
 };
 
-const API = "https://codelab-api-b0no.onrender.com";
+const API = "http://localhost:5000";
 
 function readUser() {
     try {
@@ -573,60 +573,74 @@ function UserHome() {
             <style>{css}</style>
 
             {/* ===== Navbar ===== */}
-            <header className="uh-nav">
-                <Link className="uh-logo" to="/user-home">
-                    <span className="uh-logo-mark">
-                        <Icon size={21}>{I.code}</Icon>
-                    </span>
-                    CodeLab
-                </Link>
+            <header className="uh-nav uh-nav-split">
+    {/* ด้านซ้าย */}
+    <Link
+        className="uh-logo"
+        to="/user-home"
+        aria-label="Kodivana หน้าหลักผู้ใช้"
+    >
+        <span className="uh-logo-mark">
+            <img
+            className="hp-dock-logo-image"
+            src="/assets/logo/logo.png"
+            alt=""
+        />
+        </span>
+        <b>Kodivana</b>
+    </Link>
 
-                <span className="uh-nav-caption">
-                    พื้นที่การเรียนรู้ของคุณ
-                </span>
+    {/* ด้านขวา */}
+    <div className="uh-nav-actions">
+        <button
+            type="button"
+            className="uh-iconbtn"
+            onClick={() =>
+                setTheme((current) =>
+                    current === "dark" ? "light" : "dark"
+                )
+            }
+            aria-label={
+                isDark
+                    ? "เปลี่ยนเป็นโหมดกลางวัน"
+                    : "เปลี่ยนเป็นโหมดกลางคืน"
+            }
+            title={
+                isDark
+                    ? "เปลี่ยนเป็นโหมดกลางวัน"
+                    : "เปลี่ยนเป็นโหมดกลางคืน"
+            }
+        >
+            <img
+                className="uh-theme-image"
+                src={
+                    isDark
+                        ? "/assets/icon/Register/sun.png"
+                        : "/assets/icon/Register/moon.png"
+                }
+                alt=""
+            />
+        </button>
 
-                <div className="uh-nav-actions">
-                    <button
-                        type="button"
-                        className="uh-iconbtn"
-                        onClick={() =>
-                            setTheme((current) =>
-                                current === "dark" ? "light" : "dark"
-                            )
-                        }
-                        aria-label={
-                            isDark
-                                ? "เปลี่ยนเป็นโหมดกลางวัน"
-                                : "เปลี่ยนเป็นโหมดกลางคืน"
-                        }
-                        title={
-                            isDark
-                                ? "เปลี่ยนเป็นโหมดกลางวัน"
-                                : "เปลี่ยนเป็นโหมดกลางคืน"
-                        }
-                    >
-                        <img className="uh-theme-image" src={isDark ? "/assets/icon/Register/sun.png" : "/assets/icon/Register/moon.png"} alt="" />
-                    </button>
-
-                    <button
-                        type="button"
-                        className="uh-profile-button"
-                        onClick={() => setIsMenuOpen(true)}
-                        aria-label="เปิดเมนูผู้ใช้งาน"
-                        aria-haspopup="dialog"
-                        aria-expanded={isMenuOpen}
-                        aria-controls="uh-user-menu"
-                    >
-                        <Avatar
-                            src={profileImageUrl}
-                            name={userName}
-                            variant="small"
-                        />
-                        <span>{userName}</span>
-                        <Icon size={19}>{I.menu}</Icon>
-                    </button>
-                </div>
-            </header>
+        <button
+            type="button"
+            className="uh-profile-button"
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="เปิดเมนูผู้ใช้งาน"
+            aria-haspopup="dialog"
+            aria-expanded={isMenuOpen}
+            aria-controls="uh-user-menu"
+        >
+            <Avatar
+                src={profileImageUrl}
+                name={userName}
+                variant="small"
+            />
+            <span>{userName}</span>
+            <Icon size={19}>{I.menu}</Icon>
+        </button>
+    </div>
+</header>
 
             {/* ===== Account menu ===== */}
             <dialog
@@ -1007,7 +1021,7 @@ function UserHome() {
                     </section>
 
                     <footer className="uh-footer">
-                        <span>CodeLab</span>
+                        <span>Kodivana</span>
                         <p>เรียนรู้ทีละขั้น สร้างสรรค์ได้ด้วยตัวเอง</p>
                     </footer>
                 </div>
@@ -2502,6 +2516,258 @@ html:has(.uh) { scroll-behavior: smooth; }
 }
 @media(max-width:420px) { .uh-v2 .uh-avatar.hero { width:170px; height:170px; } .uh-v2 .uh-nav-actions { gap:6px; } }
 
+
+/* Kodivana navbar: left logo and right user controls */
+.uh.uh-v2 .uh-nav.uh-nav-split {
+    top: 28px;
+    min-height: 0;
+    padding: 0;
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+}
+.uh.uh-v2 .uh-nav-split > * {
+    pointer-events: auto;
+}
+.uh.uh-v2 .uh-nav-split .uh-logo,
+.uh.uh-v2 .uh-nav-split .uh-nav-actions {
+    flex: 0 0 auto;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(255,255,255,.16);
+    box-shadow: 0 12px 34px rgba(9,35,88,.14);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.uh.uh-v2 .uh-nav-split .uh-logo {
+    gap: 12px;
+    padding-right: 20px;
+    font-size: 22px;
+    white-space: nowrap;
+}
+.uh.uh-v2 .uh-nav-split .uh-logo b {
+    font-weight: 700;
+}
+.uh.uh-v2 .uh-nav-split .uh-logo-mark {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    color: #fff;
+    background: linear-gradient(135deg, #38bdf8, #7c5cff);
+}
+.uh.uh-v2 .uh-nav-split .uh-nav-actions {
+    gap: 8px;
+}
+.uh.uh-v2 .uh-nav-split .uh-iconbtn {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    color: #fff;
+    background: transparent;
+}
+.uh.uh-v2 .uh-nav-split .uh-profile-button {
+    min-height: 46px;
+    max-width: 250px;
+}
+.uh.uh-v2.dark .uh-nav-split .uh-logo,
+.uh.uh-v2.dark .uh-nav-split .uh-nav-actions {
+    background: rgba(14,16,50,.6);
+    border-color: rgba(255,255,255,.16);
+    box-shadow: 0 12px 34px rgba(0,0,0,.3);
+}
+.uh.uh-v2 .uh-nav-split :is(a, button):focus-visible {
+    outline: 3px solid #9de4ff;
+    outline-offset: 4px;
+}
+@media (max-width: 850px) {
+    .uh.uh-v2 .uh-nav.uh-nav-split {
+        top: 18px;
+        left: 24px;
+        right: 24px;
+    }
+}
+@media (max-width: 600px) {
+    .uh.uh-v2 .uh-nav.uh-nav-split {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        gap: 6px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-logo {
+        gap: 8px;
+        padding: 5px 12px 5px 5px;
+        font-size: 18px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-logo-mark {
+        width: 36px;
+        height: 36px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-nav-actions {
+        gap: 4px;
+        padding: 5px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-iconbtn {
+        width: 36px;
+        height: 36px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-profile-button {
+        min-height: 36px;
+        gap: 5px;
+        padding: 3px 7px 3px 3px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-profile-button .uh-avatar.small {
+        width: 28px;
+        height: 28px;
+    }
+    .uh.uh-v2 .uh-nav-split .uh-profile-button > span:not(.uh-avatar) {
+        display: none;
+    }
+}
+    /* Kodivana navbar */
+.uh.uh-v2 .uh-nav.uh-nav-split {
+    top: 28px;
+    min-height: 0;
+    padding: 0;
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+}
+
+.uh.uh-v2 .uh-nav-split > * {
+    pointer-events: auto;
+}
+
+/* แถบลอยแยกซ้ายและขวา */
+.uh.uh-v2 .uh-nav-split .uh-logo,
+.uh.uh-v2 .uh-nav-split .uh-nav-actions {
+    flex: 0 0 auto;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(255,255,255,.16);
+    box-shadow: 0 12px 34px rgba(9,35,88,.14);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.uh.uh-v2 .uh-nav-split .uh-logo {
+    gap: 12px;
+    padding-right: 20px;
+    font-size: 22px;
+    white-space: nowrap;
+}
+
+.uh.uh-v2 .uh-nav-split .uh-logo b {
+    font-weight: 700;
+}
+
+.uh.uh-v2 .uh-nav-split .uh-logo-mark {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    color: #fff;
+    background: linear-gradient(135deg, #38bdf8, #7c5cff);
+}
+
+.uh.uh-v2 .uh-nav-split .uh-nav-actions {
+    gap: 8px;
+}
+
+.uh.uh-v2 .uh-nav-split .uh-iconbtn {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    color: #fff;
+    background: transparent;
+}
+
+.uh.uh-v2 .uh-nav-split .uh-profile-button {
+    min-height: 46px;
+    max-width: 250px;
+}
+
+/* โหมดกลางคืน */
+.uh.uh-v2.dark .uh-nav-split .uh-logo,
+.uh.uh-v2.dark .uh-nav-split .uh-nav-actions {
+    background: rgba(14,16,50,.6);
+    border-color: rgba(255,255,255,.16);
+    box-shadow: 0 12px 34px rgba(0,0,0,.3);
+}
+
+.uh.uh-v2 .uh-nav-split :is(a, button):focus-visible {
+    outline: 3px solid #9de4ff;
+    outline-offset: 4px;
+}
+
+/* แท็บเล็ต */
+@media (max-width: 850px) {
+    .uh.uh-v2 .uh-nav.uh-nav-split {
+        top: 18px;
+        left: 24px;
+        right: 24px;
+    }
+}
+
+/* มือถือ */
+@media (max-width: 600px) {
+    .uh.uh-v2 .uh-nav.uh-nav-split {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        gap: 6px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-logo {
+        gap: 8px;
+        padding: 5px 12px 5px 5px;
+        font-size: 18px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-logo-mark {
+        width: 36px;
+        height: 36px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-nav-actions {
+        gap: 4px;
+        padding: 5px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-iconbtn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-profile-button {
+        min-height: 36px;
+        gap: 5px;
+        padding: 3px 7px 3px 3px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-profile-button .uh-avatar.small {
+        width: 28px;
+        height: 28px;
+    }
+
+    .uh.uh-v2 .uh-nav-split .uh-profile-button > span:not(.uh-avatar) {
+        display: none;
+    }
+}
 `;
 
 export default UserHome;

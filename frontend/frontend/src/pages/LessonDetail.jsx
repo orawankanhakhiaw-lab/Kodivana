@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import Editor from "@monaco-editor/react";
@@ -50,7 +51,7 @@ const I = {
         </>
     ),
 };
-const API = "https://codelab-api-b0no.onrender.com";
+const API = "http://localhost:5000";
 const categoryNames = { 1: "HTML", 2: "CSS", 3: "JavaScript" };
 function installExampleConsole(source, runSource, config) {
     let promptIndex = 0;
@@ -165,6 +166,17 @@ const previewDocument = (source, categoryId, exampleHtml = "", config = { token:
 function LessonCodeExample({ code, html = "", categoryId, index }) {
     const [fontSize, setFontSize] = useState(15);
     const frameRef = useRef(null);
+    const resultDialogRef = useRef(null);
+    const resultExpandButtonRef = useRef(null);
+    const [resultExpanded, setResultExpanded] = useState(false);
+    const openResult = () => {
+        resultDialogRef.current?.showModal();
+        setResultExpanded(true);
+    };
+    const onResultClose = () => {
+        setResultExpanded(false);
+        resultExpandButtonRef.current?.focus();
+    };
     const promptInputRef = useRef(null);
     const [resultTab, setResultTab] = useState(Number(categoryId) === 3 && !String(html).trim() ? "console" : "web");
     const [logs, setLogs] = useState([]);
@@ -261,7 +273,22 @@ function LessonCodeExample({ code, html = "", categoryId, index }) {
                     </div>
                 </div>
                 <div className="ld-live-result">
-                    <div className="ld-live-result-head">ผลลัพธ์อัตโนมัติ</div>
+                    <div className="ld-live-result-head">
+                        <span id={`${tabId}-result-title`}>ผลลัพธ์อัตโนมัติ</span>
+                        <button ref={resultExpandButtonRef} type="button" className="ld-result-expand"
+                            aria-haspopup="dialog" aria-expanded={resultExpanded} onClick={openResult}>
+                            <span aria-hidden="true">⛶</span> ขยายผลลัพธ์
+                        </button>
+                    </div>
+                    <dialog ref={resultDialogRef} className="ld-result-dialog"
+                        role={resultExpanded ? undefined : "presentation"}
+                        aria-labelledby={resultExpanded ? `${tabId}-result-title-expanded` : undefined}
+                        onClose={onResultClose}>
+                        <div className="ld-code-controls ld-result-dialog-bar">
+                            <strong id={`${tabId}-result-title-expanded`}>ผลลัพธ์อัตโนมัติ</strong>
+                            <button type="button" autoFocus className="ld-code-expand"
+                                onClick={() => resultDialogRef.current?.close()}>ย่อ / ปิด ✕</button>
+                        </div>
                     {isJs && <div className="ld-result-tabs" role="tablist" aria-label="รูปแบบผลลัพธ์">
                         {["web", "console"].map((key, keyIndex) => <button type="button" role="tab" key={key}
                             id={`${tabId}-result-tab-${key}`} aria-controls={`${tabId}-result-${key}`}
@@ -312,6 +339,7 @@ function LessonCodeExample({ code, html = "", categoryId, index }) {
                         </div>
                     </div>}
                     </div>
+                    </dialog>
                 </div>
             </div>
             <dialog ref={dialogRef} className="ld-code-dialog" aria-labelledby={`${tabId}-expanded-title`}
@@ -718,50 +746,56 @@ function LessonDetail() {
         : isLessonLocked
           ? "กรุณาเรียนและทำแบบฝึกหัดในบทเรียนก่อนหน้าให้เสร็จสิ้นก่อนเริ่มบทเรียนนี้"
           : "ไม่พบข้อมูลบทเรียน";
+    const lessonTopbar = (
+        <header className="ld-inline-topbar">
+            <Link
+                className="ld-inline-back"
+                to="/user-home"
+                aria-label="กลับหน้าหลัก"
+                title="กลับหน้าหลัก"
+            >
+                <Icon size={18}>{I.back}</Icon>
+            </Link>
+
+            <nav className="ld-breadcrumb" aria-label="เส้นทางบทเรียน">
+                <ol>
+                    <li><Link to="/user-home">หน้าหลัก</Link></li>
+                    <li><span>บทเรียน {languageName}</span></li>
+                    <li aria-current="page" title={lesson?.title || "บทเรียน"}>
+                        <span>{lesson?.title || "บทเรียน"}</span>
+                    </li>
+                </ol>
+            </nav>
+
+            <button
+                type="button"
+                className="ld-inline-theme"
+                onClick={() => setTheme((current) =>
+                    current === "dark" ? "light" : "dark"
+                )}
+                aria-label={isDark ? "เปลี่ยนเป็นโหมดกลางวัน" : "เปลี่ยนเป็นโหมดกลางคืน"}
+                title={isDark ? "เปลี่ยนเป็นโหมดกลางวัน" : "เปลี่ยนเป็นโหมดกลางคืน"}
+            >
+                <img
+                    className="ld-theme-image"
+                    src={isDark
+                        ? "/assets/icon/LessonDetail/sun.png"
+                        : "/assets/icon/LessonDetail/moon.png"
+                    }
+                    alt=""
+                />
+            </button>
+        </header>
+    );
+
     return (
         <div className={`ld ld-v2 ${isDark ? "dark" : ""}`}>
             <style>{css}</style>
-            {/* ===== Navbar ===== */}
-            <header className="ld-nav">
-                <Link className="ld-back" to="/user-home">
-                        <Icon size={17}>{I.back}</Icon>
-                        <span>กลับหน้าหลัก</span>
-                    </Link>
-                <div className="ld-nav-actions">
-                    <button
-                        type="button"
-                        className="ld-icon-button"
-                        onClick={() =>
-                            setTheme((current) =>
-                                current === "dark" ? "light" : "dark"
-                            )
-                        }
-                        aria-label={
-                            isDark
-                                ? "เปลี่ยนเป็นโหมดกลางวัน"
-                                : "เปลี่ยนเป็นโหมดกลางคืน"
-                        }
-                        title={
-                            isDark
-                                ? "เปลี่ยนเป็นโหมดกลางวัน"
-                                : "เปลี่ยนเป็นโหมดกลางคืน"
-                        }
-                    >
-                        <img
-    className="ld-theme-image"
-    src={
-        isDark
-            ? "/assets/icon/LessonDetail/sun.png"
-            : "/assets/icon/LessonDetail/moon.png"
-    }
-    alt=""
-/>
-                    </button>
-                </div>
-            </header>
+
             {accessChecking ? (
                 <main className="ld-state-layout">
                     <div className="ld-state-card" role="status">
+                        {lessonTopbar}
                         <span className="ld-spinner" />
                         <p>กำลังโหลดบทเรียน...</p>
                     </div>
@@ -769,6 +803,7 @@ function LessonDetail() {
             ) : loadError || isLessonLocked || !lesson ? (
                 <main className="ld-state-layout">
                     <div className="ld-state-card">
+                        {lessonTopbar}
                         <span className="ld-state-icon">
                             <Icon size={30}>
                                 {isLessonLocked ? I.lock : I.list}
@@ -789,27 +824,58 @@ function LessonDetail() {
                     </div>
                 </main>
             ) : (
-                <div className="ld-body">
-                    <div
-                        className={`ld-layout ${
-                            !isSidebarOpen ? "collapsed" : ""
-                        }`}
-                    >
+                <div className={`ld-body ${!isSidebarOpen ? "ld-sidebar-closed" : ""}`}>
+                    {!isSidebarOpen && (
+                        <button
+                            id="ld-sidebar-reopen"
+                            type="button"
+                            className="ld-sidebar-reopen"
+                            aria-label="แสดงรายการบทเรียน"
+                            title="แสดงรายการบทเรียน"
+                            aria-expanded={false}
+                            aria-controls="ld-lesson-sidebar"
+                            onClick={() => {
+                                setIsSidebarOpen(true);
+                                requestAnimationFrame(() => document.querySelector(".ld-sidebar-heading-toggle")?.focus({ preventScroll: true }));
+                            }}
+                        >
+                            <Icon size={21}>{I.list}</Icon>
+                        </button>
+                    )}
+                    <div className={`ld-layout ${!isSidebarOpen ? "collapsed" : ""}`}>
                         {/* ===== Sidebar ===== */}
-                        {isSidebarOpen && (
                             <aside
                                 className="ld-sidebar ld-card"
                                 id="ld-lesson-sidebar"
+                                aria-hidden={!isSidebarOpen}
+                                inert={!isSidebarOpen}
                             >
                                 <div className="ld-sidebar-heading">
-                                    <h2>บทเรียน {languageName}</h2>
-                                    <p>
-                                        เรียนแล้ว {completedCount} จาก{" "}
-                                        {lessons.length} บทเรียน
-                                    </p>
+                                    <div className="ld-sidebar-heading-info">
+                                        <h2>บทเรียน {languageName}</h2>
+                                        <p>
+                                            เรียนแล้ว {completedCount} จาก{" "}
+                                            {lessons.length} บทเรียน
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="ld-sidebar-heading-toggle"
+                                        onClick={() => {
+                                            setIsSidebarOpen(false);
+                                            requestAnimationFrame(() => document.getElementById("ld-sidebar-reopen")?.focus({ preventScroll: true }));
+                                        }}
+                                        aria-expanded={isSidebarOpen}
+                                        aria-controls="ld-lesson-sidebar"
+                                        aria-label={isSidebarOpen ? "ซ่อนรายการบทเรียน" : "แสดงรายการบทเรียน"}
+                                        title={isSidebarOpen ? "ซ่อนรายการบทเรียน" : "แสดงรายการบทเรียน"}
+                                    >
+                                        <Icon size={19}>{I.list}</Icon>
+                                    </button>
                                 </div>
                                 <nav
                                     className="ld-lesson-list"
+                                    id="ld-topic-list"
                                     aria-label="รายการบทเรียน"
                                 >
                                     {lessons.map((item, index) => {
@@ -847,44 +913,10 @@ function LessonDetail() {
                                     })}
                                 </nav>
                             </aside>
-                        )}
                         {/* ===== Reading area ===== */}
                         <main className="ld-reading ld-card">
+                            {lessonTopbar}
                             <h1 className="ld-sr-only">{lesson.title}</h1>
-                            <div className="ld-reading-toolbar">
-                                <button
-                                    type="button"
-                                    className="ld-sidebar-toggle"
-                                    onClick={() =>
-                                        setIsSidebarOpen(
-                                            (current) => !current
-                                        )
-                                    }
-                                    aria-expanded={isSidebarOpen}
-                                    aria-controls={
-                                        isSidebarOpen
-                                            ? "ld-lesson-sidebar"
-                                            : undefined
-                                    }
-                                >
-                                    <Icon size={19}>{I.list}</Icon>
-                                    <span>
-                                        {isSidebarOpen
-                                            ? "ซ่อนรายการบทเรียน"
-                                            : "แสดงรายการบทเรียน"}
-                                    </span>
-                                </button>
-                                <span className="ld-reading-label">
-                                    {isCurrentLessonCompleted ? (
-                                        <>
-                                            <Icon size={15}>{I.check}</Icon>
-                                            เรียนจบแล้ว
-                                        </>
-                                    ) : (
-                                        "เนื้อหาบทเรียน"
-                                    )}
-                                </span>
-                            </div>
                             <article className="ld-article">
                                 {lessonContents.map((contentItem, index) => {
                                     const images = parseImages(
@@ -1412,24 +1444,16 @@ body:has(.ld) { margin: 0; }
     border: 1px solid var(--line);
 }
 .ld-rich-content th { background: var(--soft); }
-/*
- * ปรับสีที่อาจติดมาจาก Rich text editor
- * ไม่ให้เป็นตัวหนังสือดำบนพื้นมืด หรือพื้นไฮไลต์สว่างจ้า
- */
-.ld.dark .ld-rich-content [style*="color"] {
-    color: inherit !important;
-    background-color: transparent !important;
-}
 .ld.dark .ld-rich-content mark {
-    color: #e1d6ad !important;
-    background-color: #494332 !important;
+    color: #e1d6ad;
+    background-color: #494332;
 }
 .ld.dark .ld-rich-content a {
-    color: var(--accent) !important;
+    color: var(--accent);
 }
 .ld.dark .ld-rich-content code {
-    color: #c3cfdf !important;
-    background-color: #2c3745 !important;
+    color: #c3cfdf;
+    background-color: #2c3745;
 }
 /* ---------- Code examples ---------- */
 .ld-codebox {
@@ -1870,16 +1894,6 @@ body:has(.ld) { margin: 0; }
 .ld {
     font-family: 'Prompt', sans-serif;
 }
-/* กำหนดฟอนต์ส่วน UI และเนื้อหา โดยไม่ทับฟอนต์ไอคอนของ Monaco */
-.ld :where(
-    h1, h2, h3, h4, h5, h6,
-    p, a, button, label, input,
-    strong, small, figcaption
-),
-.ld-rich-content,
-.ld-rich-content * {
-    font-family: 'Prompt', sans-serif !important;
-}
 /* ---------- Center exercise buttons ---------- */
 .ld-exercise-list {
     display: flex;
@@ -2045,8 +2059,7 @@ body:has(.ld) { margin: 0; }
 .ld-v2 .ld-reading { padding:26px 36px 34px; }
 .ld-v2 .ld-rich-content { color:var(--ink); font-size:18px; line-height:1.95; }
 .ld-v2 .ld-rich-content :where(h1,h2,h3,h4) { color:var(--ink); line-height:1.7; }
-.ld-v2 .ld-rich-content :where(code,pre) { font-family:'Prompt',sans-serif!important; }
-.ld-v2.dark .ld-rich-content code { color:#d6ccef!important; background-color:#303053!important; }
+.ld-v2.dark .ld-rich-content code { color:#d6ccef; background-color:#303053; }
 .ld-v2 .ld-codebox,.ld-v2 .ld-figure { border-radius:19px; }
 .ld-v2 .ld-codebar { background:var(--soft); }
 .ld-v2 .ld-reading-toolbar { border-color:var(--line); }
@@ -2093,6 +2106,18 @@ body:has(.ld) { margin: 0; }
 .ld-live-example .ld-codebox{min-width:0;overflow:hidden}
 .ld-live-result{min-width:0;overflow:hidden;border:1px solid var(--border, #ded8ee);border-radius:19px;background:#fff}
 .ld-live-result-head{padding:13px 16px;background:var(--soft, #f1effa);color:var(--text, #312b45);font-size:14px;font-weight:500}
+.ld-live-result-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ld-result-expand { border:1px solid currentColor; border-radius:7px; padding:4px 8px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.ld-result-expand:hover { background:rgba(125,125,160,.15); }
+.ld.ld-v2.dark .ld-result-expand { color:#f5f3ff; background:#353559; border-color:#9288c5; }
+.ld.ld-v2.dark .ld-result-expand:hover { background:#45456f; }
+.ld-result-expand:focus-visible { outline:2px solid #75bfff; outline-offset:2px; }
+.ld-result-dialog:not([open]) { display:contents; }
+.ld-result-dialog:not([open]) .ld-result-dialog-bar { display:none; }
+.ld-result-dialog[open] { padding:0; width:min(95vw,1400px); max-height:92dvh; border:1px solid var(--line); border-radius:14px; background:var(--solid); color:var(--ink); overflow:auto; }
+.ld-result-dialog::backdrop { background:rgba(0,0,0,.7); }
+.ld-result-dialog[open] .ld-live-frame { height:78dvh; }
+.ld-result-dialog[open] .ld-console-output { height:72dvh; max-height:none; }
 .ld-live-frame{display:block;width:100%;height:320px;border:0;background:#fff}
 @media(max-width:850px){.ld-live-example{grid-template-columns:minmax(0,1fr)}}
 
@@ -2143,5 +2168,299 @@ body:has(.ld) { margin: 0; }
 .ld-inline-prompt-actions{display:flex;justify-content:flex-end;gap:8px}.ld-inline-prompt button{padding:7px 14px;border:1px solid #baacc7;border-radius:7px;background:#f4eff8;color:#30263e;font:inherit;cursor:pointer}
 .ld-inline-prompt button[type="submit"]{background:#7656bd;border-color:#7656bd;color:#fff}.ld-inline-prompt input:focus-visible,.ld-inline-prompt button:focus-visible{outline:2px solid #7656bd;outline-offset:2px}
 .ld.dark .ld-inline-prompt{background:#292332;color:#eee6f7;border-color:#766484}.ld.dark .ld-inline-prompt input{background:#362d42;color:#eee6f7}
+
+/* Topbar inside the lesson card */
+.ld.ld-v2 .ld-body {
+    padding: 20px max(20px, calc((100% - 1504px) / 2)) 110px;
+}
+.ld.ld-v2 .ld-layout {
+    grid-template-columns: clamp(210px, 22vw, 290px) minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+}
+.ld.ld-v2 .ld-layout.collapsed {
+    grid-template-columns: minmax(0, 1fr);
+}
+.ld.ld-v2 .ld-sidebar {
+    position: sticky;
+    top: 20px;
+    max-height: calc(100svh - 40px);
+}
+.ld.ld-v2 .ld-reading {
+    padding: 16px 18px 30px;
+    min-height: calc(100svh - 40px);
+}
+.ld.ld-v2 .ld-inline-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+}
+.ld.ld-v2 .ld-inline-back,
+.ld.ld-v2 .ld-inline-theme {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--accent);
+    background: #e4ecff;
+    cursor: pointer;
+    transition: background .2s;
+}
+.ld.ld-v2 .ld-inline-back:hover,
+.ld.ld-v2 .ld-inline-theme:hover {
+    background: #d4e2ff;
+}
+.ld.ld-v2.dark .ld-inline-back,
+.ld.ld-v2.dark .ld-inline-theme {
+    background: #30305a;
+}
+.ld.ld-v2.dark .ld-inline-back:hover,
+.ld.ld-v2.dark .ld-inline-theme:hover {
+    background: #41416c;
+}
+.ld.ld-v2 .ld-inline-theme .ld-theme-image {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+.ld.ld-v2 .ld-breadcrumb {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+.ld.ld-v2 .ld-breadcrumb ol {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+}
+.ld.ld-v2 .ld-breadcrumb li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    white-space: nowrap;
+}
+.ld.ld-v2 .ld-breadcrumb li + li::before {
+    content: "›";
+    color: var(--muted);
+}
+.ld.ld-v2 .ld-breadcrumb li:last-child {
+    flex: 1;
+    color: var(--ink);
+    font-weight: 500;
+}
+.ld.ld-v2 .ld-breadcrumb li:last-child > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ld.ld-v2 .ld-breadcrumb a:hover {
+    text-decoration: underline;
+}
+.ld.ld-v2 .ld-inline-topbar :is(a, button):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+.ld.ld-v2 .ld-state-layout {
+    padding-top: 20px;
+}
+.ld.ld-v2 .ld-state-card .ld-inline-topbar {
+    width: 100%;
+    text-align: left;
+}
+@media (max-width: 760px) {
+    .ld.ld-v2 .ld-body {
+        padding: 12px 12px 90px;
+    }
+    .ld.ld-v2 .ld-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ld.ld-v2 .ld-sidebar {
+        position: static;
+        max-height: 300px;
+    }
+    .ld.ld-v2 .ld-reading {
+        padding: 14px;
+    }
+    .ld.ld-v2 .ld-inline-topbar {
+        gap: 8px;
+    }
+    .ld.ld-v2 .ld-breadcrumb ol,
+    .ld.ld-v2 .ld-breadcrumb li {
+        gap: 6px;
+    }
+    .ld.ld-v2 .ld-breadcrumb {
+        font-size: 12px;
+    }
+}
+@media (max-width: 480px) {
+    .ld.ld-v2 .ld-breadcrumb li:not(:last-child) {
+        display: none;
+    }
+    .ld.ld-v2 .ld-breadcrumb li:last-child::before {
+        content: none;
+    }
+}
+
+/* Icon toggle in the sidebar heading */
+.ld.ld-v2 .ld-sidebar-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 0 16px;
+}
+.ld.ld-v2 .ld-sidebar-heading-info {
+    flex: 1;
+    min-width: 0;
+}
+.ld.ld-v2 .ld-sidebar-heading-info h2 {
+    margin: 0;
+    font-size: 18px;
+}
+.ld.ld-v2 .ld-sidebar-heading-toggle {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    color: var(--accent);
+    background: var(--soft);
+    cursor: pointer;
+}
+.ld.ld-v2 .ld-sidebar-heading-toggle:hover {
+    background: var(--track);
+}
+.ld.ld-v2 .ld-sidebar-heading-toggle:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+.ld.ld-v2 .ld-lesson-list[hidden] {
+    display: none;
+}
+
+/* Collapse the complete sidebar and expand the reading card */
+.ld.ld-v2 .ld-layout {
+    --sidebar-width: clamp(210px, 22vw, 290px);
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    transition: grid-template-columns .28s ease, gap .28s ease;
+}
+.ld.ld-v2 .ld-layout.collapsed {
+    grid-template-columns: 0 minmax(0, 1fr);
+    gap: 0;
+}
+.ld.ld-v2 .ld-sidebar {
+    box-sizing: border-box;
+    width: var(--sidebar-width);
+    min-width: 0;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition: transform .28s ease, opacity .28s ease, visibility 0s;
+}
+.ld.ld-v2 .ld-layout.collapsed .ld-sidebar {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(calc(-100% - 24px));
+    pointer-events: none;
+    transition: transform .28s ease, opacity .28s ease, visibility 0s .28s;
+}
+.ld.ld-v2 .ld-sidebar-reopen {
+    position: fixed;
+    left: 16px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    color: var(--accent);
+    background: var(--card);
+    box-shadow: 0 8px 24px #111d5426;
+    cursor: pointer;
+}
+.ld.ld-v2 .ld-sidebar-reopen:hover {
+    background: var(--soft);
+}
+.ld.ld-v2 .ld-sidebar-reopen:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+@media (max-width: 760px) {
+    .ld.ld-v2 .ld-layout,
+    .ld.ld-v2 .ld-layout.collapsed {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ld.ld-v2 .ld-sidebar {
+        width: 100%;
+    }
+    .ld.ld-v2 .ld-layout.collapsed .ld-sidebar {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ld.ld-v2 .ld-layout,
+    .ld.ld-v2 .ld-sidebar {
+        transition: none;
+    }
+}
+
+.ld.ld-v2 .ld-body.ld-sidebar-closed { padding-inline: 20px; }
+.ld.ld-v2 .ld-layout.collapsed { max-width: none; width: 100%; }
+@media (max-width: 760px) {
+    .ld.ld-v2 .ld-body.ld-sidebar-closed { padding-inline: 12px; }
+}
+
+/* Use the same text layout as the admin editor. Saved inline styles take precedence. */
+.ld-v2 .ld-rich-content {
+    font-family: 'Prompt', sans-serif;
+    font-size: 16px;
+    line-height: 1.85;
+    white-space: break-spaces;
+    tab-size: 4;
+}
+
+.ld-v2 .ld-rich-content p { margin: 0 0 8px; }
+.ld-v2 .ld-rich-content :is(h1, h2) {
+    margin: 12px 0 8px;
+    font-size: 1.5em;
+    line-height: 1.5;
+}
+.ld-v2 .ld-rich-content h3 {
+    margin: 10px 0 8px;
+    font-size: 1.25em;
+    line-height: 1.5;
+}
+.ld-v2 .ld-rich-content :is(ul, ol) {
+    margin: 8px 0;
+    padding-left: 28px;
+}
+.ld-v2 .ld-rich-content li,
+.ld-v2 .ld-rich-content li > p,
+.ld-v2 .ld-rich-content :is(td, th) > p { margin: 0; }
+.ld-v2 .ld-rich-content strong { font-weight: 700; }
+.ld-v2 .ld-rich-content > :first-child { margin-top: 0; }
+.ld-v2 .ld-rich-content > :last-child { margin-bottom: 0; }
 `;
 export default LessonDetail;

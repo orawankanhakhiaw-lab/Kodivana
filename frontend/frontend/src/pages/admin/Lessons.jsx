@@ -1,6 +1,8 @@
+
 import { useEffect, useId, useState } from "react";
 import LessonForm from "../../components/admin/LessonForm";
 import LessonTable from "../../components/admin/LessonTable";
+import { adminFetch } from "../../utils/adminFetch";
 
 function Lessons({
     embedded = false,
@@ -25,7 +27,7 @@ function Lessons({
     const setEditingLesson = embedded ? parentSetEditingLesson : setOwnEditingLesson;
 
     const loadOwnLessons = async () => {
-        const response = await fetch("https://codelab-api-b0no.onrender.com/api/admin/lessons");
+        const response = await adminFetch("http://localhost:5000/api/admin/lessons");
         if (!response.ok) throw new Error("ไม่สามารถโหลดบทเรียนได้");
         const data = await response.json();
         setOwnLessons(Array.isArray(data) ? data : []);
@@ -39,8 +41,8 @@ function Lessons({
             try {
                 setLoading(true);
                 const [lessonResponse, categoryResponse] = await Promise.all([
-                    fetch("https://codelab-api-b0no.onrender.com/api/admin/lessons"),
-                    fetch("https://codelab-api-b0no.onrender.com/api/categories"),
+                    adminFetch("http://localhost:5000/api/admin/lessons"),
+                    fetch("http://localhost:5000/api/categories"),
                 ]);
                 if (!lessonResponse.ok || !categoryResponse.ok) throw new Error("ไม่สามารถโหลดข้อมูลบทเรียนได้");
                 const [lessonData, categoryData] = await Promise.all([lessonResponse.json(), categoryResponse.json()]);
@@ -84,7 +86,7 @@ function Lessons({
         const lesson = lessons.find(item => String(item.id) === String(id));
         if (!window.confirm(`คุณต้องการลบบทเรียน "${lesson?.title || ""}" ใช่หรือไม่?`)) return;
         try {
-            const response = await fetch(`https://codelab-api-b0no.onrender.com/api/admin/lessons/${id}`, { method: "DELETE" });
+            const response = await adminFetch(`http://localhost:5000/api/admin/lessons/${id}`, { method: "DELETE" });
             if (!response.ok) throw new Error("ไม่สามารถลบบทเรียนได้");
             await loadOwnLessons();
         } catch (err) {
@@ -101,32 +103,51 @@ function Lessons({
         <section className="ls-page" aria-labelledby={`${tabId}-title`}>
             <style>{pageCss}</style>
             <header className="ls-page-header">
-                <span className="ls-page-symbol" aria-hidden="true">▤</span>
-                <div>
-                    <p className="ls-page-eyebrow">จัดการเนื้อหา</p>
-                    <h1 id={`${tabId}-title`}>ระบบจัดการบทเรียน</h1>
-                    <p>เพิ่มเนื้อหาใหม่ หรือค้นหาและแก้ไขบทเรียนที่มีอยู่</p>
-                </div>
-                <span className="ls-page-count">{lessons.length.toLocaleString()} บทเรียน</span>
-            </header>
+                <div className="ls-page-heading">
+                    <span className="ls-page-symbol" aria-hidden="true">▤</span>
 
-            <div className="ls-page-tabs" role="tablist" aria-label="หน้าจัดการบทเรียน">
-                {tabs.map((tab, index) => <button
-                    type="button" role="tab" key={tab.key}
-                    id={`${tabId}-tab-${tab.key}`} aria-controls={`${tabId}-panel-${tab.key}`}
-                    aria-selected={activeTab === tab.key} tabIndex={activeTab === tab.key ? 0 : -1}
-                    onClick={() => setActiveTab(tab.key)}
-                    onKeyDown={event => {
-                        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-                        event.preventDefault();
-                        const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[1] : tabs[1 - index];
-                        setActiveTab(next.key);
-                        document.getElementById(`${tabId}-tab-${next.key}`)?.focus();
-                    }}
-                >
-                    <span aria-hidden="true">{tab.key === "form" ? "+" : "▦"}</span>{tab.label}
-                </button>)}
-            </div>
+                    <div>
+                        <p className="ls-page-eyebrow">จัดการเนื้อหา</p>
+                        <h1 id={`${tabId}-title`}>ระบบจัดการบทเรียน</h1>
+                        <p>เพิ่มเนื้อหาใหม่ หรือค้นหาและแก้ไขบทเรียนที่มีอยู่</p>
+                    </div>
+                </div>
+
+                <div className="ls-page-tabs" role="tablist" aria-label="หน้าจัดการบทเรียน">
+                    {tabs.map((tab, index) => (
+                        <button
+                            type="button"
+                            role="tab"
+                            key={tab.key}
+                            id={`${tabId}-tab-${tab.key}`}
+                            aria-controls={`${tabId}-panel-${tab.key}`}
+                            aria-selected={activeTab === tab.key}
+                            tabIndex={activeTab === tab.key ? 0 : -1}
+                            onClick={() => setActiveTab(tab.key)}
+                            onKeyDown={event => {
+                                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+
+                                event.preventDefault();
+
+                                const next =
+                                    event.key === "Home" ? tabs[0] :
+                                    event.key === "End" ? tabs[1] :
+                                    tabs[1 - index];
+
+                                setActiveTab(next.key);
+                                document.getElementById(`${tabId}-tab-${next.key}`)?.focus();
+                            }}
+                        >
+                            <span aria-hidden="true">{tab.key === "form" ? "+" : "▦"}</span>
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                <span className="ls-page-count">
+                    {lessons.length.toLocaleString()} บทเรียน
+                </span>
+            </header>
 
             {error && <p className="ls-page-error" role="alert">{error}</p>}
             {loading ? <p className="ls-page-loading" role="status">กำลังโหลดข้อมูล…</p> : <>
@@ -151,7 +172,31 @@ const pageCss = `
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap');
 .ls-page{--ex-ink:#2c2842;--ex-muted:#807b9c;--ex-line:rgba(255,255,255,.75);width:100%;min-width:0;color:var(--ex-ink);font-family:'Prompt',sans-serif}
 html[data-theme="dark"] .ls-page{--ex-ink:#eee8fa;--ex-muted:#b3a8cc;--ex-line:rgba(244,232,255,.12)}
-.ls-page-header{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:0 2px}
+.ls-page-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 0 2px;
+}
+
+.ls-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.ls-page-header .ls-page-tabs {
+    justify-self: center;
+    margin-bottom: 0;
+}
+
+.ls-page-header .ls-page-count {
+    justify-self: end;
+    margin-left: 0;
+}
 .ls-page-header h1{margin:3px 0 6px;font-size:clamp(22px,2.5vw,29px);font-weight:500;line-height:1.5;color:var(--ex-ink)}
 .ls-page-header p{margin:0;font-size:13px;color:var(--ex-muted)}
 .ls-page-header .ls-page-eyebrow{font-size:11px;letter-spacing:.5px}
@@ -168,7 +213,45 @@ html[data-theme="dark"] .ls-page{--ex-ink:#eee8fa;--ex-muted:#b3a8cc;--ex-line:r
 .ls-page-loading{padding:24px;color:var(--ex-muted);font-size:14px}
 html[data-theme="dark"] .ls-page-tabs{background:linear-gradient(120deg,#382c4bbf,#49333d80)}
 html[data-theme="dark"] .ls-page-error{color:#ffb8c9}
-@media(max-width:640px){.ls-page-header{gap:12px;flex-wrap:wrap}.ls-page-symbol{width:44px;height:44px}.ls-page-count{margin-left:56px}.ls-page-tabs{width:100%}.ls-page-tabs button{flex:1;min-width:0;padding:10px;font-size:12px}}
+@media (max-width: 1000px) {
+    .ls-page-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+    }
+
+    .ls-page-header .ls-page-count {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .ls-page-header .ls-page-tabs {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+@media (max-width: 640px) {
+    .ls-page-heading {
+        gap: 12px;
+    }
+
+    .ls-page-symbol {
+        width: 44px;
+        height: 44px;
+    }
+
+    .ls-page-header .ls-page-tabs {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .ls-page-tabs button {
+        flex: 1;
+        min-width: 0;
+        padding: 10px;
+        font-size: 12px;
+    }
+}
 @media(prefers-reduced-motion:reduce){.ls-page-tabs button{transition:none}}
  * {
     font-family: 'Prompt', sans-serif !important;

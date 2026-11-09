@@ -52,7 +52,8 @@ const authMiddleware = (req, res, next) => {
         // เก็บข้อมูลผู้ใช้ที่ยืนยันจาก JWT แล้ว
         req.user = {
             id: decoded.userId,
-            role: decoded.role
+            role: decoded.role,
+            adminOtpVerified: decoded.adminOtpVerified === true
         };
 
         next();

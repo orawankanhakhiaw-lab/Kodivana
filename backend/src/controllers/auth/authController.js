@@ -1,10 +1,13 @@
+const { hashPassword, verifyPassword } = require("../../services/passwordService");
 const pool = require("../../config/db");
 
 const {
     sendVerificationEmail,
+    sendAdminLoginEmail,
 } = require("../../../services/emailService");
 
 const jwt = require("jsonwebtoken");
+const { createHmac, randomInt, randomUUID, timingSafeEqual } = require("node:crypto");
 
 // ใช้ที่เก็บรูปเดียวกับหน้าแก้ไขโปรไฟล์
 const {
@@ -224,7 +227,7 @@ exports.register = async (req, res) => {
             [
                 normalizedName,
                 normalizedEmail,
-                password,
+                await hashPassword(password),
                 verificationCode,
                 verificationExpires,
                 savedImagePath
@@ -466,6 +469,140 @@ exports.verifyEmail = async (req, res) => {
 // Login
 // =========================================================
 
+const ADMIN_OTP_ATTEMPTS = 5;
+
+function loginResponse(user, adminOtpVerified = false) {
+    const claims = { userId: user.id, role: user.role };
+    if (adminOtpVerified) claims.adminOtpVerified = true;
+
+    const token = jwt.sign(claims, process.env.JWT_SECRET, {
+        expiresIn: process.env.JWT_EXPIRES_IN || "1d",
+        algorithm: "HS256"
+    });
+
+    return {
+        message: "Login successful",
+        token,
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            created_at: user.created_at,
+            profile_image: user.profile_image
+        }
+    };
+}
+
+function adminCodeDigest(challengeId, passwordHash, code) {
+    return createHmac("sha256", process.env.JWT_SECRET)
+        .update(JSON.stringify(["kodivana-admin-login", challengeId, passwordHash, code]))
+        .digest("hex");
+}
+
+async function startAdminLogin(user, res) {
+    const challengeId = randomUUID();
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const digest = adminCodeDigest(challengeId, user.password_hash, code);
+
+    const result = await pool.query(
+        `INSERT INTO admin_login_challenges
+            (user_id, challenge_id, code_digest, sent_at, expires_at)
+         VALUES ($1, $2, $3, now(), now() + interval '5 minutes')
+         ON CONFLICT (user_id) DO UPDATE SET
+            challenge_id = EXCLUDED.challenge_id,
+            code_digest = EXCLUDED.code_digest,
+            sent_at = EXCLUDED.sent_at,
+            expires_at = EXCLUDED.expires_at,
+            attempts = 0,
+            consumed_at = NULL
+         WHERE admin_login_challenges.sent_at <= now() - interval '60 seconds'
+         RETURNING challenge_id`,
+        [user.id, challengeId, digest]
+    );
+
+    if (!result.rowCount) {
+        res.set("Retry-After", "60");
+        return res.status(429).json({ message: "กรุณารออย่างน้อย 60 วินาทีหลังขอรหัสล่าสุดก่อนลองใหม่" });
+    }
+
+    try {
+        await sendAdminLoginEmail(user.email, code);
+    } catch (error) {
+        console.error("Admin OTP email delivery failed:", error.name);
+        return res.status(503).json({ message: "ส่งอีเมล OTP ไม่สำเร็จ กรุณารอ 60 วินาทีแล้วลองเข้าสู่ระบบใหม่" });
+    }
+
+    return res.status(202).json({
+        adminOtpRequired: true,
+        challengeId,
+        message: "ส่ง OTP ไปยังอีเมลบัญชีแอดมินแล้ว"
+    });
+}
+
+exports.verifyAdminLoginOtp = async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const { challengeId, code } = req.body || {};
+
+    if (typeof challengeId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(challengeId) ||
+        typeof code !== "string" || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ message: "ข้อมูลยืนยัน OTP ไม่ถูกต้อง" });
+    }
+
+    let client;
+    try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        const result = await client.query(
+            `SELECT u.id, u.name, u.email, u.role, u.password_hash, u.created_at, u.profile_image,
+                    c.code_digest, c.attempts
+             FROM admin_login_challenges c
+             JOIN users u ON u.id = c.user_id
+             WHERE c.challenge_id = $1 AND c.consumed_at IS NULL
+                AND c.expires_at > clock_timestamp() AND c.attempts < $2
+                AND u.role = 'admin' AND u.email_verified = true
+             FOR UPDATE OF c, u`,
+            [challengeId, ADMIN_OTP_ATTEMPTS]
+        );
+
+        const user = result.rows[0];
+        if (!user) {
+            await client.query("ROLLBACK");
+            return res.status(401).json({ message: "รหัสหมดอายุ ใช้ไปแล้ว หรือกรอกผิดครบจำนวน กรุณาเข้าสู่ระบบใหม่" });
+        }
+
+        const expected = Buffer.from(user.code_digest, "hex");
+        const provided = Buffer.from(adminCodeDigest(challengeId, user.password_hash, code), "hex");
+        if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) {
+            await client.query("UPDATE admin_login_challenges SET attempts = attempts + 1 WHERE challenge_id = $1", [challengeId]);
+            await client.query("COMMIT");
+            const message = user.attempts + 1 >= ADMIN_OTP_ATTEMPTS
+                ? "กรอกรหัสผิดครบ 5 ครั้ง กรุณาเข้าสู่ระบบใหม่"
+                : "รหัส OTP ไม่ถูกต้อง";
+            return res.status(401).json({ message });
+        }
+
+        const session = loginResponse(user, true);
+        const consumed = await client.query(
+            "UPDATE admin_login_challenges SET consumed_at = clock_timestamp() WHERE challenge_id = $1 AND expires_at > clock_timestamp()",
+            [challengeId]
+        );
+        if (!consumed.rowCount) {
+            await client.query("ROLLBACK");
+            return res.status(401).json({ message: "รหัสหมดอายุ กรุณาเข้าสู่ระบบใหม่" });
+        }
+        await client.query("COMMIT");
+        return res.json(session);
+    } catch (error) {
+        if (client) await client.query("ROLLBACK").catch(() => {});
+        console.error("Admin OTP verification failed:", error.name);
+        return res.status(503).json({ message: "ไม่สามารถยืนยัน OTP ได้ในขณะนี้" });
+    } finally {
+        client?.release();
+    }
+};
+
 exports.login = async (req, res) => {
     try {
         const {
@@ -474,7 +611,7 @@ exports.login = async (req, res) => {
         } = req.body;
 
         // ตรวจสอบข้อมูล
-        if (!email || !password) {
+        if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
             return res.status(400).json({
                 message:
                     "Email and password are required"
@@ -509,7 +646,7 @@ exports.login = async (req, res) => {
         const user = result.rows[0];
 
         // ตรวจสอบ Password
-        if (password !== user.password_hash) {
+        if (!(await verifyPassword(password, user.password_hash))) {
             return res.status(401).json({
                 message:
                     "Invalid email or password"
@@ -526,46 +663,26 @@ exports.login = async (req, res) => {
             });
         }
 
-        // Login สำเร็จ
-        // =========================================================
-// Login สำเร็จ — สร้าง JWT
-// =========================================================
+        // ยกระดับบัญชีเดิมเป็นรหัสผ่านแฮชเมื่อเข้าสู่ระบบสำเร็จ
+        if (!String(user.password_hash).startsWith("codelab-scrypt-v1$")) {
+            const upgradedHash = await hashPassword(password);
+            const upgraded = await pool.query(
+                "UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3",
+                [upgradedHash, user.id, user.password_hash]
+            );
+            if (upgraded.rowCount === 0) {
+                return res.status(401).json({ message: "รหัสผ่านมีการเปลี่ยนแปลง กรุณาเข้าสู่ระบบใหม่" });
+            }
+            user.password_hash = upgradedHash;
+        }
 
-if (!process.env.JWT_SECRET) {
-    console.error("JWT_SECRET is not configured");
+        res.set("Cache-Control", "no-store");
 
-    return res.status(500).json({
-        message: "Server configuration error"
-    });
-}
+        if (user.role === "admin") {
+            return await startAdminLogin(user, res);
+        }
 
-const token = jwt.sign(
-    {
-        userId: user.id,
-        role: user.role
-    },
-    process.env.JWT_SECRET,
-    {
-        expiresIn: process.env.JWT_EXPIRES_IN || "1d",
-        algorithm: "HS256"
-    }
-);
-
-return res.status(200).json({
-    message: "Login successful",
-
-    token,
-
-    user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        created_at: user.created_at,
-        profile_image: user.profile_image
-    }
-});
-
+        return res.json(loginResponse(user));
     } catch (error) {
         console.error(
             "Login Error:",

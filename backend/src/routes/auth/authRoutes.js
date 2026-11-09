@@ -1,75 +1,22 @@
-
-const express = require("express");
-const multer = require("multer");
-
+const express = require('express');
+const multer = require('multer');
 const router = express.Router();
-
-const authController =
-    require("../../controllers/auth/authController");
-
-// รับรูปโปรไฟล์เป็นตัวเลือก ไม่บังคับให้อัปโหลด
+const authController = require('../../controllers/auth/authController');
+const resetController = require('../../controllers/auth/passwordResetController');
 const uploadProfileImage = multer({
     storage: multer.memoryStorage(),
-    limits: {
-        fileSize: 2 * 1024 * 1024, // 2 MB
-        files: 1,
-    },
+    limits: { fileSize: 2 * 1024 * 1024, files: 1 },
     fileFilter: (req, file, cb) => {
-        const allowedTypes = [
-            "image/jpeg",
-            "image/png",
-            "image/webp",
-        ];
-
-        if (allowedTypes.includes(file.mimetype)) {
-            return cb(null, true);
-        }
-
-        cb(new Error("รองรับเฉพาะไฟล์ JPG, PNG และ WEBP"));
-    },
+        if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) return cb(null, true);
+        cb(new Error('รองรับเฉพาะไฟล์ JPG, PNG และ WEBP'));
+    }
 });
-
-
-
-// Register
-
-router.post(
-    "/register",
-    uploadProfileImage.single("profile_image"),
-    authController.register
-);
-
-
-// Verify Email
-
-router.post(
-    "/verify-email",
-    authController.verifyEmail
-);
-
-
-// Resend OTP
-
-router.post(
-    "/resend-otp",
-    authController.resendOtp
-);
-
-
-// Login
-
-router.post(
-    "/login",
-    authController.login
-);
-
-
-// Heartbeat
-
-router.post(
-    "/heartbeat",
-    authController.heartbeat
-);
-
-
+router.post('/register', uploadProfileImage.single('profile_image'), authController.register);
+router.post('/verify-email', authController.verifyEmail);
+router.post('/resend-otp', authController.resendOtp);
+router.post('/login', authController.login);
+router.post('/login/admin-otp', authController.verifyAdminLoginOtp);
+router.post('/heartbeat', authController.heartbeat);
+router.post('/forgot-password', resetController.forgotLimiter, resetController.forgotPassword);
+router.post('/reset-password', resetController.resetLimiter, resetController.resetPassword);
 module.exports = router;

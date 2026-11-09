@@ -99,6 +99,50 @@ const I = {
 /* ---------- Preview console hook ---------- */
 const CONSOLE_HOOK = `<script>(function(){var s=function(t,a){try{parent.postMessage({__ep:true,type:t,text:Array.prototype.map.call(a,function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){s(k,arguments);o.apply(console,arguments)}});window.addEventListener('error',function(e){s('error',[e.message])});})();</script>`;
 
+const ALERT_PREVIEW_HOOK = `<script>
+(function () {
+    var queue = [];
+    var activeDialog = null;
+    var style = document.createElement('style');
+    style.textContent = '.codelab-preview-alert{box-sizing:border-box;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:22px;border:1px solid #d5dff0;border-radius:16px;background:#fff;color:#19264e;box-shadow:0 12px 40px #0003;font:15px/1.7 system-ui,sans-serif;overflow:auto}.codelab-preview-alert::backdrop{background:#0f172a66}.codelab-preview-alert h2{margin:0 0 10px;font-size:16px}.codelab-preview-alert p{margin:0 0 20px;white-space:pre-wrap;overflow-wrap:anywhere}.codelab-preview-alert button{display:block;min-width:72px;min-height:38px;margin-left:auto;border:0;border-radius:9px;background:#254fa7;color:#fff;font:inherit;cursor:pointer}.codelab-preview-alert button:focus-visible{outline:3px solid #759aee;outline-offset:3px}';
+    document.head.appendChild(style);
+    function showNext() {
+        if (activeDialog || !queue.length) return;
+        var dialog = document.createElement('dialog');
+        dialog.className = 'codelab-preview-alert';
+        dialog.setAttribute('aria-labelledby', 'codelab-alert-title');
+        dialog.setAttribute('aria-describedby', 'codelab-alert-message');
+        var title = document.createElement('h2');
+        title.id = 'codelab-alert-title';
+        title.textContent = 'ข้อความแจ้งเตือน';
+        var message = document.createElement('p');
+        message.id = 'codelab-alert-message';
+        message.textContent = queue.shift();
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'OK';
+        button.addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('close', function () {
+            dialog.remove();
+            activeDialog = null;
+            showNext();
+        }, { once: true });
+        dialog.appendChild(title);
+        dialog.appendChild(message);
+        dialog.appendChild(button);
+        document.body.appendChild(dialog);
+        activeDialog = dialog;
+        dialog.showModal();
+        button.focus();
+    }
+    // จำลองเฉพาะการแสดงผล: ไม่หยุดการทำงาน JavaScript เหมือน native alert
+    window.alert = function (value) {
+        queue.push(arguments.length ? String(value) : '');
+        showNext();
+    };
+})();
+</script>`;
+
 const withHook = (html) =>
     /<!doctype[^>]*>/i.test(html)
         ? html.replace(/<!doctype[^>]*>/i, (m) => m + CONSOLE_HOOK)
@@ -112,18 +156,128 @@ function cleanErrorMessage(message) {
     return message.replace(/<[^>]*>/g, "").trim();
 }
 
+function getChallengeStorageKey(exerciseId) {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    return `kodivana:challenge:${user?.id ?? "guest"}:${exerciseId}`;
+}
+
+function readChallengeAttempt(key) {
+    try {
+        const attempt = JSON.parse(localStorage.getItem(key));
+        if (Number.isFinite(attempt?.deadline) && typeof attempt.code === "string") {
+            return attempt;
+        }
+    } catch (error) {
+        console.warn("Could not restore Challenge attempt:", error);
+    }
+    return null;
+}
+
+function remainingChallengeSeconds(deadline) {
+    return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+}
+
+const PREVIEW_SIZES = {
+    desktop: [1024, 1280, 1440],
+    mobile: [320, 375, 430],
+};
+
+function PanelResizeHandle({ axis, label, weights, minimums, onResize }) {
+    const drag = useRef(null);
+    const horizontal = axis === "x";
+
+    function measure(handle) {
+        const dimension = horizontal ? "width" : "height";
+        return {
+            before: handle.previousElementSibling.getBoundingClientRect()[dimension],
+            after: handle.nextElementSibling.getBoundingClientRect()[dimension],
+            weights,
+        };
+    }
+
+    function resize(snapshot, delta) {
+        const { before, after } = snapshot;
+        const total = before + after;
+        if (total <= minimums[0] + minimums[1]) return;
+        const next = Math.max(minimums[0], Math.min(total - minimums[1], before + delta));
+        onResize(snapshot.weights, (next - before) / total);
+    }
+
+    function stop(event) {
+        if (drag.current?.pointerId === event.pointerId) drag.current = null;
+    }
+
+    return (
+        <div
+            className={`ex-resize-handle ex-resize-${axis}`}
+            role="separator"
+            tabIndex={0}
+            aria-label={label}
+            aria-orientation={horizontal ? "vertical" : "horizontal"}
+            aria-valuenow={Math.round(weights[0] / (weights[0] + weights[1]) * 100)}
+            onPointerDown={(event) => {
+                if (event.button !== 0 || drag.current) return;
+                event.currentTarget.focus({ preventScroll: true });
+                event.currentTarget.setPointerCapture(event.pointerId);
+                drag.current = {
+                    ...measure(event.currentTarget),
+                    pointerId: event.pointerId,
+                    origin: horizontal ? event.clientX : event.clientY,
+                };
+            }}
+            onPointerMove={(event) => {
+                if (drag.current?.pointerId !== event.pointerId) return;
+                resize(drag.current, (horizontal ? event.clientX : event.clientY) - drag.current.origin);
+            }}
+            onPointerUp={stop}
+            onPointerCancel={stop}
+            onLostPointerCapture={stop}
+            onKeyDown={(event) => {
+                const previous = horizontal ? "ArrowLeft" : "ArrowUp";
+                const next = horizontal ? "ArrowRight" : "ArrowDown";
+                if (event.key !== previous && event.key !== next) return;
+                event.preventDefault();
+                resize(measure(event.currentTarget), event.key === next ? 24 : -24);
+            }}
+        />
+    );
+}
+
 function Exercise() {
     const { id } = useParams();
+    return <ExerciseWorkspace key={id} id={id} />;
+}
+
+function ExerciseWorkspace({ id }) {
     const navigate = useNavigate();
 
     const [exercise, setExercise] = useState(null);
+    const [isExpectedImageOpen, setIsExpectedImageOpen] = useState(false);
+    const expectedImageDialogRef = useRef(null);
+
+    useEffect(() => {
+        setIsExpectedImageOpen(false);
+    }, [id, exercise?.expected_output]);
+
+    useEffect(() => {
+        const dialog = expectedImageDialogRef.current;
+        if (!isExpectedImageOpen || !dialog) return;
+        const previousOverflow = document.body.style.overflow;
+        dialog.showModal();
+        document.body.style.overflow = "hidden";
+        return () => {
+            if (dialog.open) dialog.close();
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [isExpectedImageOpen]);
+
     
 const expectedOutputImage =
     typeof exercise?.expected_output === "string" &&
     exercise.expected_output.trim()
         ? exercise.expected_output.startsWith("http")
             ? exercise.expected_output
-            : `https://codelab-api-b0no.onrender.com/${exercise.expected_output.replace(
+            : `http://localhost:5000/${exercise.expected_output.replace(
                   /^\/+/,
                   ""
               )}`
@@ -142,15 +296,26 @@ const expectedOutputImage =
     const [bottomTab, setBottomTab] = useState("console");
 
     const [code, setCode] = useState("");
+    const [jsPreviewRun, setJsPreviewRun] = useState({ code: "", sequence: 0 });
+    useEffect(() => {
+        setJsPreviewRun({ code: "", sequence: 0 });
+    }, [id]);
     const [defaultCode, setDefaultCode] = useState("");
     const codeTouchedRef = useRef(false);
     const [defaultHtml, setDefaultHtml] = useState("<h1>Hello World</h1>");
 
     const [latestSubmittedCode, setLatestSubmittedCode] = useState(null);
 
+    const [diagnostics, setDiagnostics] = useState([]);
+    const [markerEditor, setMarkerEditor] = useState(null);
     const [errors, setErrors] = useState([]);
     const [successMessage, setSuccessMessage] = useState("");
     const [aiFeedback, setAiFeedback] = useState("");
+    const submitBusyRef = useRef(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [submissionId, setSubmissionId] = useState(null);
+    const [requestingAI, setRequestingAI] = useState(false);
+    const aiClickRef = useRef(false);
     const [aiRequestId, setAiRequestId] = useState(null);
     const [aiStatus, setAiStatus] = useState("not_needed");
     const [aiError, setAiError] = useState("");
@@ -162,7 +327,7 @@ const expectedOutputImage =
         const token = localStorage.getItem("token");
         if (!token) return;
         try {
-            const response = await fetch("https://codelab-api-b0no.onrender.com/api/ai/quota", {
+            const response = await fetch("http://localhost:5000/api/ai/quota", {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (!response.ok) throw new Error("โหลดโควต้าไม่สำเร็จ");
@@ -180,9 +345,17 @@ const expectedOutputImage =
         const poll = async () => {
             try {
                 const token = localStorage.getItem("token");
-                const response = await fetch(`https://codelab-api-b0no.onrender.com/api/submit/ai/${aiRequestId}`, {
+                const response = await fetch(`http://localhost:5000/api/submit/ai/${aiRequestId}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
+                if (response.status === 404) {
+                    if (!cancelled) {
+                        setAiRequestId(null);
+                        setAiStatus("available");
+                        setAiError("คำขอ AI เดิมหมดอายุแล้ว สามารถกดขอคำแนะนำใหม่ได้");
+                    }
+                    return;
+                }
                 if (!response.ok) throw new Error("ไม่พบคำขอ AI");
                 const data = await response.json();
                 if (cancelled) return;
@@ -198,23 +371,50 @@ const expectedOutputImage =
         const interval = setInterval(poll, 2000);
         return () => { cancelled = true; clearInterval(interval); };
     }, [aiRequestId, aiStatus]);
+    const requestAIFeedback = async () => {
+        if (!submissionId || aiClickRef.current) return;
+        aiClickRef.current = true;
+        setRequestingAI(true);
+        setAiError("");
+        const version = submissionVersionRef.current;
+        try {
+            const response = await fetch("http://localhost:5000/api/submit/ai", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
+                body: JSON.stringify({ exercise_id: exercise.id, submissionId })
+            });
+            const data = await response.json();
+            if (version !== submissionVersionRef.current) return;
+            if (!response.ok) throw new Error(data.message || "ไม่สามารถขอคำแนะนำ AI ได้");
+            setAiRequestId(data.aiRequestId || null);
+            setAiStatus(data.aiStatus);
+            setAiFeedback(data.aiFeedback || "");
+            setAiError(data.aiError || "");
+        } catch (error) {
+            if (version === submissionVersionRef.current) setAiError(error.message);
+        } finally { aiClickRef.current = false; setRequestingAI(false); }
+    };
     const retryAIFeedback = async () => {
         if (!aiRequestId || retryLoading) return;
         setRetryLoading(true);
+        const version = submissionVersionRef.current;
         try {
             const token = localStorage.getItem("token");
-            const response = await fetch(`https://codelab-api-b0no.onrender.com/api/submit/ai/${aiRequestId}/retry`, {
+            const response = await fetch(`http://localhost:5000/api/submit/ai/${aiRequestId}/retry`, {
                 method: "POST", headers: { Authorization: `Bearer ${token}` }
             });
             const data = await response.json();
+            if (version !== submissionVersionRef.current) return;
             if (!response.ok) throw new Error(data.message || "Retry ไม่สำเร็จ");
             setAiStatus(data.aiStatus);
             setAiFeedback(data.aiFeedback || "");
             setAiError(data.aiError || "");
             if (data.aiStatus === "completed") quotaRefresh();
-        } catch (error) { setAiError(error.message); }
+        } catch (error) { if (version === submissionVersionRef.current) setAiError(error.message); }
         finally { setRetryLoading(false); }
     };
+
+    useEffect(() => { submissionVersionRef.current += 1; }, [id]);
 
     /* ================= SCORE ================= */
     const [score, setScore] = useState(null);
@@ -245,7 +445,20 @@ const expectedOutputImage =
 
     /* ================= CHALLENGE ================= */
     const [timeLeft, setTimeLeft] = useState(0);
-    const [started, setStarted] = useState(false);
+    const [deadline, setDeadline] = useState(null);
+    const started = deadline !== null;
+    const challengeAttemptRef = useRef(null);
+    const challengeStorageKeyRef = useRef(null);
+
+    const saveChallengeAttempt = (attempt) => {
+        challengeAttemptRef.current = attempt;
+        if (!challengeStorageKeyRef.current) return;
+        try {
+            localStorage.setItem(challengeStorageKeyRef.current, JSON.stringify(attempt));
+        } catch (error) {
+            console.warn("Could not save Challenge attempt:", error);
+        }
+    };
     const [timeUp, setTimeUp] = useState(false);
     const [completed, setCompleted] = useState(false);
 
@@ -256,7 +469,12 @@ const expectedOutputImage =
     const [nextLesson, setNextLesson] = useState(null);
 
     /* ================= PREVIEW / CONSOLE ================= */
-    const [device, setDevice] = useState("desktop");
+    const [previewSize, setPreviewSize] = useState({ device: "desktop", width: null });
+    const [previewExpanded, setPreviewExpanded] = useState(false);
+    const [previewMenu, setPreviewMenu] = useState(null);
+    const previewDialogRef = useRef(null);
+    const [columnWeights, setColumnWeights] = useState([27, 43, 30]);
+    const [resultWeights, setResultWeights] = useState([64, 36]);
     const [consoleLogs, setConsoleLogs] = useState([]);
     const iframeRef = useRef(null);
 
@@ -269,6 +487,10 @@ const expectedOutputImage =
 
     /* ================= EDITOR ================= */
     const handleEditorMount = (editor, monaco) => {
+        const model = editor.getModel();
+        if (!(editorLanguage === "css" && model?.getLanguageId() === "html")) {
+            setMarkerEditor({ editor, monaco });
+        }
         const domNode = editor.getDomNode();
 
         if (!domNode) return;
@@ -286,6 +508,48 @@ const expectedOutputImage =
         );
     };
 
+    useEffect(() => {
+        if (!markerEditor) return;
+        const { editor, monaco } = markerEditor;
+        const model = editor.getModel();
+        if (!model || model.isDisposed()) return;
+        const currentCode = editorLanguage === "css" ? cssCode : code;
+        const markers = currentCode === latestSubmittedCode ? diagnostics.map(item => ({
+            startLineNumber: item.line, startColumn: item.column,
+            endLineNumber: item.endLine || item.line,
+            endColumn: Math.max(item.column + 1, item.endColumn || item.column + 1),
+            message: item.kind === "syntax" ? item.message : `โค้ดที่เกี่ยวข้อง: ${item.message}`,
+            severity: item.kind === "syntax" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
+            source: "CodeLab"
+        })) : [];
+        monaco.editor.setModelMarkers(model, "codelab-judge", markers);
+
+        // รวมหลายข้อผิดพลาดในบรรทัดเดียวให้เป็นจุดเดียว พร้อมข้อความ Hover
+        const byLine = new Map();
+        for (const item of markers) {
+            if (!Number.isInteger(item.startLineNumber) ||
+                item.startLineNumber < 1 || item.startLineNumber > model.getLineCount()) continue;
+            if (!byLine.has(item.startLineNumber)) byLine.set(item.startLineNumber, new Set());
+            byLine.get(item.startLineNumber).add(item.message);
+        }
+        const decorationIds = editor.deltaDecorations([], Array.from(byLine, ([line, messages]) => ({
+            range: new monaco.Range(line, 1, line, 1),
+            options: {
+                isWholeLine: true,
+                glyphMarginClassName: "codelab-error-glyph",
+                glyphMarginHoverMessage: Array.from(messages, message => ({
+                    value: String(message).replace(/[\\`*_{}\[\]()<>#+.!|~-]/g, "\\$&"),
+                    isTrusted: false,
+                    supportHtml: false
+                }))
+            }
+        })));
+        return () => {
+            if (!model.isDisposed()) monaco.editor.setModelMarkers(model, "codelab-judge", []);
+            if (!editor.getModel()?.isDisposed()) editor.deltaDecorations(decorationIds, []);
+        };
+    }, [markerEditor, diagnostics, code, cssCode, latestSubmittedCode, editorLanguage]);
+
     /* ================= LIVE PREVIEW ================= */
     const cssPreviewHtml = `
         <style>${cssCode}</style>
@@ -301,8 +565,9 @@ const expectedOutputImage =
                 <!DOCTYPE html>
                 <html>
                     <body>
+                        ${ALERT_PREVIEW_HOOK}
                         <script>
-                            ${code}
+                            ${jsPreviewRun.code}
                         </script>
                     </body>
                 </html>
@@ -347,7 +612,7 @@ const expectedOutputImage =
         const loadExercise = async () => {
             try {
                 const response = await fetch(
-                    `https://codelab-api-b0no.onrender.com/api/exercises/${id}`
+                    `http://localhost:5000/api/exercises/${id}`
                 );
 
                 const data = await response.json();
@@ -361,18 +626,24 @@ const expectedOutputImage =
                 setLessonCompleted(false);
                 setProgressNotice("");
 
-                setStarted(false);
-                setTimeUp(false);
-                setCompleted(false);
+                const challengeKey = data.type === "challenge"
+                    ? getChallengeStorageKey(id)
+                    : null;
+                const attempt = challengeKey ? readChallengeAttempt(challengeKey) : null;
+                challengeStorageKeyRef.current = challengeKey;
+                challengeAttemptRef.current = attempt;
+
+                const remaining = attempt
+                    ? remainingChallengeSeconds(attempt.deadline)
+                    : Number(data.time_limit) || 0;
+                setDeadline(attempt?.deadline ?? null);
+                setTimeUp(Boolean(attempt && !attempt.completed && remaining === 0));
+                setCompleted(attempt?.completed === true);
 
                 setLessonExercises([]);
                 setNextLesson(null);
 
-                if (data.type === "challenge") {
-                    setTimeLeft(data.time_limit || 0);
-                } else {
-                    setTimeLeft(0);
-                }
+                setTimeLeft(challengeKey ? remaining : 0);
 
                 const language = (data.language || "html").toLowerCase();
 
@@ -400,11 +671,13 @@ const expectedOutputImage =
                 // Explicit empty string means an intentionally empty starter; null keeps old exercises compatible.
                 if (typeof data.starter_code === "string") template = data.starter_code;
                 const htmlTemplate = typeof data.starter_html === "string" ? data.starter_html : "<h1>Hello World</h1>";
-                codeTouchedRef.current = false;
+                codeTouchedRef.current = Boolean(attempt);
                 setDefaultHtml(htmlTemplate);
                 setDefaultCode(template);
-                setCode(template);
+                setCode(language === "css" ? template : (attempt?.code ?? template));
 
+                setDiagnostics([]);
+                setSubmissionId(null);
                 setLatestSubmittedCode(null);
 
                 setScore(null);
@@ -423,14 +696,14 @@ const expectedOutputImage =
 
                 if (language === "css") {
                     setHtmlCode(htmlTemplate);
-                    setCssCode(template);
+                    setCssCode(attempt?.code ?? template);
                 }
 
                 /* ================= LOAD LESSON INFO ================= */
                 if (data.lesson_id) {
                     try {
                         const lessonResponse = await fetch(
-                            `https://codelab-api-b0no.onrender.com/api/lessons/${data.lesson_id}`
+                            `http://localhost:5000/api/lessons/${data.lesson_id}`
                         );
 
                         const currentLesson = await lessonResponse.json();
@@ -439,7 +712,7 @@ const expectedOutputImage =
 
                         if (currentLesson.category_id) {
                             const lessonsResponse = await fetch(
-                                `https://codelab-api-b0no.onrender.com/api/categories/${currentLesson.category_id}/lessons`
+                                `http://localhost:5000/api/categories/${currentLesson.category_id}/lessons`
                             );
 
                             const lessons = await lessonsResponse.json();
@@ -468,7 +741,7 @@ const expectedOutputImage =
                     /* ================= LOAD SAME LESSON EXERCISES ================= */
                     try {
                         const exercisesResponse = await fetch(
-                            `https://codelab-api-b0no.onrender.com/api/lessons/${data.lesson_id}/exercises`
+                            `http://localhost:5000/api/lessons/${data.lesson_id}/exercises`
                         );
 
                         const exercisesData = await exercisesResponse.json();
@@ -510,7 +783,7 @@ const expectedOutputImage =
         const loadProgress = async () => {
             try {
                 const response = await fetch(
-                    `https://codelab-api-b0no.onrender.com/api/progress/${user.id}`
+                    `http://localhost:5000/api/progress/${user.id}`
                 );
 
                 const data = await response.json();
@@ -549,7 +822,8 @@ const progress = Array.isArray(data.progress)
                 setCurrentExercisePassed(currentPassed);
 
                 /* completed = สถานะของ Exercise ปัจจุบัน ไม่ใช่ทั้ง Lesson */
-                setCompleted(currentPassed);
+                const attempt = challengeAttemptRef.current;
+                setCompleted(attempt ? attempt.completed === true : currentPassed);
 
                 if (currentPassed) {
                     setSuccessMessage("คุณได้ทำแบบฝึกหัดนี้ผ่านเรียบร้อยแล้ว");
@@ -626,6 +900,7 @@ const progress = Array.isArray(data.progress)
                             : 0
                     );
 
+                    setDiagnostics(submittedExercise.diagnostics ?? []);
                     setErrors(submittedExercise.errors ?? []);
 
 setAiFeedback(
@@ -634,6 +909,7 @@ setAiFeedback(
         : ""
 );
 
+setSubmissionId(submittedExercise.submissionId ?? null);
 setAiRequestId(
     submittedExercise.aiRequestId ?? null
 );
@@ -676,29 +952,22 @@ setAiError(
 
     /* ================= CHALLENGE TIMER ================= */
     useEffect(() => {
-        if (
-            !exercise ||
-            exercise.type !== "challenge" ||
-            !started ||
-            completed ||
-            timeLeft <= 0
-        ) {
-            return;
-        }
+        if (deadline === null || completed || timeUp) return;
 
-        const timer = setInterval(() => {
-            setTimeLeft((prev) => {
-                if (prev <= 1) {
-                    setTimeUp(true);
-                    return 0;
-                }
+        const updateTimer = () => {
+            const remaining = remainingChallengeSeconds(deadline);
+            setTimeLeft(remaining);
+            if (remaining === 0) setTimeUp(true);
+        };
 
-                return prev - 1;
-            });
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, [exercise, started, completed, timeLeft]);
+        updateTimer();
+        const timer = setInterval(updateTimer, 250);
+        window.addEventListener("focus", updateTimer);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener("focus", updateTimer);
+        };
+    }, [deadline, completed, timeUp]);
 
     /* ================= LOADING ================= */
     if (!exercise) {
@@ -721,14 +990,33 @@ setAiError(
 
     const resetZoom = () => setEditorFontSize(14);
 
+    const startChallenge = (draft) => {
+        const duration = Number(exercise.time_limit) || 0;
+        const newDeadline = Date.now() + duration * 1000;
+        codeTouchedRef.current = true;
+        saveChallengeAttempt({ deadline: newDeadline, code: draft, completed: false });
+        setDeadline(newDeadline);
+        setTimeLeft(remainingChallengeSeconds(newDeadline));
+        setTimeUp(duration <= 0);
+        setCompleted(false);
+    };
+
+    const changeCode = (value) => {
+        const draft = value ?? "";
+        const attempt = challengeAttemptRef.current;
+        if (exercise.type === "challenge") {
+            if (!attempt || attempt.completed || remainingChallengeSeconds(attempt.deadline) === 0) return;
+            saveChallengeAttempt({ ...attempt, code: draft });
+        }
+        codeTouchedRef.current = true;
+        if (editorLanguage === "css") setCssCode(draft);
+        else setCode(draft);
+    };
+
     /* ================= RETRY CHALLENGE ================= */
     const handleRetryChallenge = () => {
-        if (!exercise || exercise.type !== "challenge") return;
-
-        setTimeLeft(exercise.time_limit || 0);
-        setStarted(true);
-        setTimeUp(false);
-        setCompleted(false);
+        if (submitBusyRef.current) return;
+        startChallenge(defaultCode);
 
         setProgressNotice("");
 
@@ -758,13 +1046,12 @@ setAiError(
 
     /* ================= RESET CODE ================= */
     const resetCode = () => {
-        codeTouchedRef.current = true;
-        if (editorLanguage === "css") {
-            setHtmlCode(defaultHtml);
-            setCssCode(defaultCode);
-        } else {
-            setCode(defaultCode);
-        }
+        setJsPreviewRun(prev => ({ code: "", sequence: prev.sequence + 1 }));
+        submissionVersionRef.current += 1;
+        setDiagnostics([]);
+        setSubmissionId(null);
+        changeCode(defaultCode);
+        if (editorLanguage === "css") setHtmlCode(defaultHtml);
 
         setErrors([]);
         setSuccessMessage("");
@@ -787,7 +1074,20 @@ setAiError(
 
     /* ================= SUBMIT CODE ================= */
     const submitCode = async () => {
+        if (submitBusyRef.current || editorDisabled) return;
+        const attempt = challengeAttemptRef.current;
+        if (attempt && remainingChallengeSeconds(attempt.deadline) === 0) {
+            setTimeUp(true);
+            setTimeLeft(0);
+            return;
+        }
+        submitBusyRef.current = true;
+        setSubmitting(true);
         submissionVersionRef.current += 1;
+        const version = submissionVersionRef.current;
+        setSubmissionId(null);
+        setAiRequestId(null);
+        setAiStatus("not_needed");
         try {
             setProgressNotice("");
 
@@ -802,7 +1102,7 @@ if (!token) {
     return;
 }
 
-            const response = await fetch("https://codelab-api-b0no.onrender.com/api/submit", {
+            const response = await fetch("http://localhost:5000/api/submit", {
     method: "POST",
     headers: {
         "Content-Type": "application/json",
@@ -816,9 +1116,16 @@ if (!token) {
             });
 
             const data = await response.json();
+            if (version !== submissionVersionRef.current) return;
             if (!response.ok) {
     throw new Error(data.message || "ไม่สามารถตรวจคำตอบได้");
 }
+
+            // รันสำเนาโค้ดที่ส่งตรวจ แม้ไม่ผ่าน Rules ก็แสดง Output ของโค้ดได้
+            if (editorLanguage === "javascript") {
+                setConsoleLogs([]);
+                setJsPreviewRun(prev => ({ code: submittedCode, sequence: prev.sequence + 1 }));
+            }
 
             setScore(
                 data.score !== undefined && data.score !== null
@@ -853,6 +1160,8 @@ if (!token) {
                     : 0
             );
 
+            setDiagnostics(data.diagnostics || []);
+            setSubmissionId(data.submissionId || null);
             setAiFeedback(data.aiFeedback || "");
             setAiRequestId(data.aiRequestId || null);
             setAiStatus(data.aiStatus || "not_needed");
@@ -861,6 +1170,9 @@ if (!token) {
             setLatestSubmittedCode(submittedCode);
 
             if (data.success) {
+                if (attempt && readChallengeAttempt(challengeStorageKeyRef.current)?.deadline === attempt.deadline) {
+                    saveChallengeAttempt({ ...challengeAttemptRef.current, completed: true });
+                }
                 /* Exercise ปัจจุบันผ่าน */
                 setCurrentExercisePassed(true);
                 setCompleted(true);
@@ -873,7 +1185,7 @@ if (!token) {
                 /* โหลด progress ล่าสุดเพื่อเช็กว่าผ่านครบทุกข้อใน Lesson หรือยัง */
                 try {
                     const progressResponse = await fetch(
-                        `https://codelab-api-b0no.onrender.com/api/progress/${user?.id}`
+                        `http://localhost:5000/api/progress/${user?.id}`
                     );
 
                     const progressData = await progressResponse.json();
@@ -923,6 +1235,7 @@ if (!token) {
                 setLessonCompleted(false);
             }
         } catch (error) {
+            if (version !== submissionVersionRef.current) return;
             console.error(error);
 
             setCurrentExercisePassed(false);
@@ -936,7 +1249,7 @@ if (!token) {
 
             setCompleted(false);
             setScoreTab("recommendation");
-        }
+        } finally { submitBusyRef.current = false; setSubmitting(false); }
     };
 
     /* ================= AI CHAT ================= */
@@ -970,7 +1283,7 @@ if (!token) {
         setChatLoading(true);
 
         try {
-            const response = await fetch("https://codelab-api-b0no.onrender.com/api/ai/chat", {
+            const response = await fetch("http://localhost:5000/api/ai/chat", {
                 method: "POST",
                 headers: {
     "Content-Type": "application/json",
@@ -1054,7 +1367,7 @@ if (!token) {
 
         try {
             const response = await fetch(
-                `https://codelab-api-b0no.onrender.com/api/progress/${user.id}`
+                `http://localhost:5000/api/progress/${user.id}`
             );
 
             const data = await response.json();
@@ -1158,6 +1471,7 @@ if (!token) {
         }[editorLanguage] || editorLanguage;
 
     const editorOptions = {
+        glyphMargin: true,
         readOnly: editorDisabled,
         fontSize: editorFontSize,
         fontFamily: "Prompt, sans-serif",
@@ -1171,6 +1485,21 @@ if (!token) {
         isFullscreen ? "full" : ""
     }`;
 
+    const workspaceColumns = [
+        isLeftOpen && `minmax(240px, ${columnWeights[0]}fr) 14px`,
+        `minmax(300px, ${columnWeights[1]}fr)`,
+        !isFullscreen && `14px minmax(260px, ${columnWeights[2]}fr)`,
+    ].filter(Boolean).join(" ");
+
+    function resizeColumns(index, weights, delta) {
+        const movement = delta * (weights[0] + weights[1]);
+        setColumnWeights((current) => current.map((weight, position) => {
+            if (position === index) return Math.max(1, weights[0] + movement);
+            if (position === index + 1) return Math.max(1, weights[1] - movement);
+            return weight;
+        }));
+    }
+
     /* แยก Basic / Challenge */
     const basicExercise = lessonExercises.find((item) => item.type === "basic");
 
@@ -1181,6 +1510,40 @@ if (!token) {
     return (
         <div className={`hp ex-page ex-v2 ex ${isDark ? "dark" : ""}`}>
             <style>{css}</style>
+
+            {isExpectedImageOpen && expectedOutputImage && (
+                <dialog
+                    ref={expectedImageDialogRef}
+                    className="ex-image-dialog"
+                    aria-labelledby="ex-image-dialog-title"
+                    onCancel={(event) => {
+                        event.preventDefault();
+                        setIsExpectedImageOpen(false);
+                    }}
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setIsExpectedImageOpen(false);
+                        }
+                    }}
+                >
+                    <div className="ex-image-dialog-panel">
+                        <div className="ex-image-dialog-head">
+                            <h2 id="ex-image-dialog-title">ผลลัพธ์ที่คาดหวัง</h2>
+                            <button
+                                type="button"
+                                className="ex-image-dialog-close"
+                                aria-label="ปิดภาพขยาย"
+                                autoFocus
+                                onClick={() => setIsExpectedImageOpen(false)}
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <img src={expectedOutputImage} alt="ภาพขยายผลลัพธ์ที่คาดหวัง" />
+                    </div>
+                </dialog>
+            )}
+
 
             {/* ===== Header ===== */}
             <header className="ex-header">
@@ -1241,13 +1604,27 @@ if (!token) {
 
                 <div className="ex-header-right">
                     <div className="ex-quota-list">
-                        {(["basic","challenge","chat"]).map((category) => {
+                        {Object.entries({ basic: "Basic", challenge: "Challenge", chat: "Chat" }).map(([category, label]) => {
                             const item = quota?.[category];
-                            return <div key={category} title={item ? `ใช้ไป ${item.used} / ${item.limit} Tokens` : "กำลังโหลดโควต้า"}
-                                className="ex-quota-item">
-                                <strong>{category === "basic" ? "Basic" : category === "challenge" ? "Challenge" : "Chat"}</strong>
-                                <span> {item ? `${item.remaining.toLocaleString()} Tokens · ใช้ ${item.usedPercentage ?? Math.round(item.used/item.limit*100)}%` : "..."}</span>
-                            </div>;
+                            const ratio = Number(item?.limit) > 0 && item.remaining != null
+                                ? (Number(item.remaining) / Number(item.limit)) * 100
+                                : Number(item?.remainingPercentage ?? item?.percentage);
+                            const remaining = Number.isFinite(ratio) ? Math.max(0, Math.min(100, ratio)) : null;
+                            return (
+                                <div key={category} className="ex-quota-item"
+                                    title={item ? `${Number(item.remaining).toLocaleString()} / ${Number(item.limit).toLocaleString()} Tokens คงเหลือ` : undefined}>
+                                    <div className="ex-quota-label">
+                                        <strong>{label}</strong>
+                                        <span>{remaining === null ? "—" : `${remaining.toLocaleString("th-TH", { maximumFractionDigits: 2 })}%`}</span>
+                                    </div>
+                                    {remaining === null ? (
+                                        <div className="ex-quota-track" aria-hidden="true" />
+                                    ) : (
+                                        <progress className="ex-quota-track" data-category={category}
+                                            aria-label={`โควต้า ${label} คงเหลือ`} value={remaining} max={100} />
+                                    )}
+                                </div>
+                            );
                         })}
                         {quotaError && <small>{quotaError}</small>}
                     </div>
@@ -1268,7 +1645,7 @@ if (!token) {
             </header>
 
             {/* ===== Workspace ===== */}
-            <main className={workspaceClass}>
+            <main className={workspaceClass} style={{ "--ex-workspace-columns": workspaceColumns }}>
                 {/* ---------- COLUMN 1 : โจทย์ ---------- */}
                 {isLeftOpen && (
                     <section className="ex-panel ex-left">
@@ -1282,14 +1659,7 @@ if (!token) {
                                             <button
                                                 type="button"
                                                 className="hp-btn warm block"
-                                                onClick={() => {
-                                                    setTimeLeft(
-                                                        exercise.time_limit || 0
-                                                    );
-                                                    setStarted(true);
-                                                    setTimeUp(false);
-                                                    setCompleted(false);
-                                                }}
+                                                onClick={() => startChallenge(editorLanguage === "css" ? cssCode : code)}
                                             >
                                                 <Icon>{I.play}</Icon>
                                                 เริ่มทำแบบฝึกหัด Challenge
@@ -1314,6 +1684,7 @@ if (!token) {
                                                 type="button"
                                                 className="hp-btn soft block"
                                                 onClick={handleRetryChallenge}
+                                                disabled={submitting}
                                             >
                                                 <Icon>{I.reset}</Icon>
                                                 ทำแบบฝึกหัดอีกครั้ง
@@ -1321,7 +1692,7 @@ if (!token) {
                                         </>
                                     )}
 
-                                    {timeUp && !currentExercisePassed && (
+                                    {timeUp && !completed && (
                                         <>
                                             <div className="ex-timer bad">
                                                 <Icon>{I.clock}</Icon>
@@ -1332,6 +1703,7 @@ if (!token) {
                                                 type="button"
                                                 className="hp-btn soft block"
                                                 onClick={handleRetryChallenge}
+                                                disabled={submitting}
                                             >
                                                 <Icon>{I.reset}</Icon>
                                                 เริ่มใหม่
@@ -1407,17 +1779,14 @@ if (!token) {
         {expectedOutputImage && (
             <div className="ex-expected-output">
                 <h3>ผลลัพธ์ที่คาดหวัง</h3>
-                <img
-                    src={expectedOutputImage}
-                    alt="ผลลัพธ์ที่คาดหวัง"
-                    onError={(event) => {
-                        console.error(
-                            "โหลดรูปภาพไม่สำเร็จ:",
-                            expectedOutputImage
-                        );
-                        event.currentTarget.style.display = "none";
-                    }}
-                />
+                <div className="ex-expected-image-wrap">
+                    <img src={expectedOutputImage} alt="ผลลัพธ์ที่คาดหวัง" />
+                    <button type="button" className="ex-expected-expand"
+                        onClick={() => setIsExpectedImageOpen(true)}
+                        aria-label="ขยายภาพผลลัพธ์ที่คาดหวัง" aria-haspopup="dialog" title="ขยายภาพ">
+                        <Icon>{I.expand}</Icon>
+                    </button>
+                </div>
             </div>
         )}
     </>
@@ -1596,6 +1965,19 @@ if (!token) {
                                             </div>
                                         )}
 
+                                        {errors.length > 0 && !passed && !aiFeedback &&
+                                            !["pending", "processing", "completed"].includes(aiStatus) && !aiRequestId && (
+                                            <div className="ex-reco-sec">
+                                                <button type="button" className="hp-btn primary small"
+                                                    onClick={requestAIFeedback} disabled={!submissionId || requestingAI}>
+                                                    <Icon>{I.bot}</Icon>
+                                                    {requestingAI ? "กำลังส่งคำขอ..." : "ขอคำแนะนำจาก AI"}
+                                                </button>
+                                                <p className="ex-empty">AI จะอธิบายโค้ดฉบับที่ส่งตรวจล่าสุด หากแก้โค้ดแล้วให้ส่งตรวจอีกครั้ง</p>
+                                                {!submissionId && <p className="ex-empty">กรุณาส่งตรวจคำตอบใหม่เพื่อเปิดใช้ปุ่มนี้</p>}
+                                                {aiError && <p role="alert" className="ex-empty">{aiError}</p>}
+                                            </div>
+                                        )}
                                         <div className="ex-reco-sec">
                                             <div className="ex-ai-head">
                                                 <span className="ex-ai-dot">
@@ -1626,7 +2008,7 @@ if (!token) {
     <p className="ex-empty">
         {hasTestResult
             ? "ยังไม่มีคำแนะนำเพิ่มเติมจาก AI"
-            : 'กดปุ่ม "ส่งตรวจคำตอบ" เพื่อรับคำแนะนำจาก AI'}
+            : 'กดปุ่ม "ส่งตรวจคำตอบ" เพื่อดูเงื่อนไขที่ไม่ผ่าน'}
     </p>
 ) : null}
                                         </div>
@@ -1693,6 +2075,12 @@ if (!token) {
                 )}
 
                 {/* ---------- COLUMN 2 : Editor ---------- */}
+                {isLeftOpen && (
+                    <PanelResizeHandle axis="x" label="ปรับความกว้างโจทย์และช่องเขียนโค้ด"
+                        weights={columnWeights.slice(0, 2)} minimums={[240, 300]}
+                        onResize={(weights, delta) => resizeColumns(0, weights, delta)} />
+                )}
+
                 <section className={`ex-panel ex-editor ${isCssMode ? "split" : ""}`}>
                     <div className="ex-bar-top">
                         <div className="ex-bar-left">
@@ -1718,7 +2106,7 @@ if (!token) {
                                 type="button"
                                 className="ex-tool"
                                 onClick={zoomOut}
-                                disabled={editorDisabled}
+                                disabled={editorDisabled || submitting || requestingAI}
                             >
                                 A-
                             </button>
@@ -1735,7 +2123,7 @@ if (!token) {
                                 type="button"
                                 className="ex-tool"
                                 onClick={zoomIn}
-                                disabled={editorDisabled}
+                                disabled={editorDisabled || submitting || requestingAI}
                             >
                                 A+
                             </button>
@@ -1769,7 +2157,7 @@ if (!token) {
                                 type="button"
                                 className="hp-btn primary small"
                                 onClick={submitCode}
-                                disabled={editorDisabled}
+                                disabled={editorDisabled || submitting || requestingAI}
                             >
                                 <Icon>{I.play}</Icon>
                                 ส่งตรวจคำตอบ
@@ -1814,7 +2202,7 @@ if (!token) {
                                         theme={isDark ? "vs-dark" : "light"}
                                         value={cssCode}
                                         onMount={handleEditorMount}
-                                        onChange={(val) => { codeTouchedRef.current = true; setCssCode(val ?? ""); }}
+                                        onChange={changeCode}
                                         options={editorOptions}
                                     />
                                 </div>
@@ -1829,7 +2217,7 @@ if (!token) {
                                 theme={isDark ? "vs-dark" : "light"}
                                 value={code}
                                 onMount={handleEditorMount}
-                                onChange={(val) => { codeTouchedRef.current = true; setCode(val ?? ""); }}
+                                onChange={changeCode}
                                 options={editorOptions}
                             />
                         </div>
@@ -1838,49 +2226,111 @@ if (!token) {
 
                 {/* ---------- COLUMN 3 : Preview & Console ---------- */}
                 {!isFullscreen && (
-                    <section className="ex-right">
-                        <div className="ex-panel ex-preview">
+                    <>
+                    <PanelResizeHandle axis="x" label="ปรับความกว้างช่องเขียนโค้ดและผลลัพธ์"
+                        weights={columnWeights.slice(1)} minimums={[300, 260]}
+                        onResize={(weights, delta) => resizeColumns(1, weights, delta)} />
+                    <section className="ex-right" style={{
+                        "--ex-result-rows": `minmax(110px, ${resultWeights[0]}fr) 14px minmax(100px, ${resultWeights[1]}fr)`,
+                    }}>
+                        <div className="ex-preview">
+                            <dialog ref={previewDialogRef} className="ex-preview-dialog"
+                                role={previewExpanded ? undefined : "presentation"}
+                                aria-label={previewExpanded ? "ผลลัพธ์แบบเต็มหน้าต่าง" : undefined}
+                                onClose={() => {
+                                    setPreviewMenu(null);
+                                    setPreviewExpanded(false);
+                                }}>
+                            <div className="ex-panel ex-preview-panel">
                             <div className="ex-bar-top">
                                 <span className="ex-live">
                                     <i /> Live Preview
                                 </span>
 
                                 <div className="ex-tools">
-                                    <button
-                                        type="button"
-                                        className={`ex-tool ${
-                                            device === "desktop" ? "on" : ""
-                                        }`}
-                                        onClick={() => setDevice("desktop")}
-                                        title="มุมมอง Desktop"
-                                    >
-                                        <Icon size={15}>{I.desktop}</Icon>
+                                    {previewSize.width && <span className="ex-preview-size">{previewSize.width} px</span>}
+                                    <button type="button" className="ex-tool"
+                                        aria-label={previewExpanded ? "ปิดผลลัพธ์แบบเต็มหน้าต่าง" : "ขยายผลลัพธ์เต็มหน้าต่าง"}
+                                        title={previewExpanded ? "ปิดผลลัพธ์แบบเต็มหน้าต่าง" : "ขยายผลลัพธ์เต็มหน้าต่าง"}
+                                        onClick={(event) => {
+                                            const dialog = previewDialogRef.current;
+                                            if (dialog.open) {
+                                                dialog.close();
+                                                return;
+                                            }
+                                            dialog.showModal();
+                                            event.currentTarget.focus();
+                                            setPreviewMenu(null);
+                                            setPreviewExpanded(true);
+                                        }}>
+                                        <Icon size={15}>{previewExpanded ? I.compress : I.expand}</Icon>
                                     </button>
-
-                                    <button
-                                        type="button"
-                                        className={`ex-tool ${
-                                            device === "mobile" ? "on" : ""
-                                        }`}
-                                        onClick={() => setDevice("mobile")}
-                                        title="มุมมอง Mobile"
-                                    >
-                                        <Icon size={15}>{I.mobile}</Icon>
-                                    </button>
+                                    {Object.entries(PREVIEW_SIZES).map(([device, widths]) => {
+                                        const label = device === "desktop" ? "คอมพิวเตอร์" : "โทรศัพท์";
+                                        const active = previewSize.device === device;
+                                        const open = previewMenu === device;
+                                        return (
+                                            <div key={device} className="ex-device-picker"
+                                                onBlur={(event) => {
+                                                    if (open && !event.currentTarget.contains(event.relatedTarget)) setPreviewMenu(null);
+                                                }}
+                                                onKeyDown={(event) => {
+                                                    if (event.key !== "Escape" || !open) return;
+                                                    event.preventDefault();
+                                                    event.currentTarget.firstElementChild.focus();
+                                                    setPreviewMenu(null);
+                                                }}>
+                                                <button type="button" className={`ex-tool ${active ? "on" : ""}`}
+                                                    title={`เลือกขนาด${label}`} aria-label={`เลือกขนาด${label}`}
+                                                    aria-expanded={open}
+                                                    onClick={() => setPreviewMenu(open ? null : device)}>
+                                                    <Icon size={15}>{I[device]}</Icon>
+                                                </button>
+                                                {open && (
+                                                    <div className="ex-device-options" role="group" aria-label={`ขนาดหน้าจอ${label}`}>
+                                                        <strong>ขนาดหน้าจอ{label}</strong>
+                                                        {widths.map((width) => {
+                                                            const selected = active && previewSize.width === width;
+                                                            return (
+                                                                <button key={width} type="button" aria-pressed={selected}
+                                                                    onClick={(event) => {
+                                                                        event.currentTarget.closest(".ex-device-picker").firstElementChild.focus();
+                                                                        setPreviewSize({ device, width });
+                                                                        setPreviewMenu(null);
+                                                                    }}>
+                                                                    <span>{width} px</span>
+                                                                    {selected && <span aria-hidden="true">✓</span>}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
                             <div className="ex-frame">
                                 <iframe
+                                    key={editorLanguage === "javascript" ? `js-preview-${id}-${jsPreviewRun.sequence}` : `preview-${id}`}
                                     ref={iframeRef}
                                     title="preview"
                                     srcDoc={previewHtml}
                                     sandbox="allow-scripts"
-                                    className={device === "mobile" ? "mobile" : ""}
+                                    style={{ width: previewSize.width ?? "100%" }}
                                 />
                             </div>
+                            </div>
+                            </dialog>
                         </div>
 
+                        <PanelResizeHandle axis="y" label="ปรับความสูงผลลัพธ์และ Console"
+                            weights={resultWeights} minimums={[110, 100]}
+                            onResize={(weights, delta) => {
+                                const movement = delta * (weights[0] + weights[1]);
+                                setResultWeights([Math.max(1, weights[0] + movement), Math.max(1, weights[1] - movement)]);
+                            }} />
                         <div className="ex-panel ex-console">
                             <div className="ex-bar-top">
                                 <div className="ex-tabs">
@@ -1951,6 +2401,7 @@ if (!token) {
                             </div>
                         </div>
                     </section>
+                    </>
                 )}
             </main>
 
@@ -2027,6 +2478,55 @@ if (!token) {
 }
 
 const css = `
+/* ปุ่มขยายภาพมุมขวาบน */
+.ex-expected-image-wrap { position:relative; width:100%; overflow:hidden; border:1px solid var(--cardline); border-radius:12px; background:var(--field); }
+.ex-expected-image-wrap > img { display:block; max-width:100%; height:auto; margin:0 auto; }
+.ex-expected-expand { position:absolute; top:10px; right:10px; z-index:2; display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid var(--cardline); border-radius:10px; background:var(--card); color:var(--accent); box-shadow:0 2px 8px #0002; cursor:pointer; }
+.ex-expected-expand:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+/* Expected output: clickable image and accessible native dialog */
+.ex-expected-zoom-trigger {
+    display: block; width: 100%; padding: 0; overflow: hidden;
+    border: 1px solid var(--cardline); border-radius: 12px;
+    background: var(--field); color: var(--muted); cursor: zoom-in;
+    font: inherit; text-align: center;
+}
+.ex-expected-zoom-trigger img { display: block; max-width: 100%; margin: 0 auto; }
+.ex-expected-zoom-trigger span { display: block; padding: 8px 12px; font-size: 12px; }
+.ex-expected-zoom-trigger:focus-visible,
+.ex-image-dialog-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.ex-image-dialog {
+    position: fixed; inset: 0; margin: auto; width: fit-content;
+    max-width: 96vw; max-height: 94vh; max-height: 94dvh;
+    padding: 0; border: 0; border-radius: 18px; overflow: auto;
+    color: var(--ink); background: var(--card);
+    box-shadow: 0 24px 80px #0006;
+}
+.ex-image-dialog::backdrop { background: rgba(8, 14, 30, .82); }
+.ex-image-dialog-panel { max-width: 96vw; }
+.ex-image-dialog-head {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
+    justify-content: space-between; gap: 16px; padding: 10px 16px;
+    background: var(--card); border-bottom: 1px solid var(--cardline);
+}
+.ex-image-dialog-head h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.ex-image-dialog-close {
+    flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px;
+    padding: 0; border: 1px solid var(--cardline); border-radius: 50%;
+    background: var(--soft); color: var(--ink); font: inherit; font-size: 28px;
+    line-height: 1; cursor: pointer;
+}
+.ex-image-dialog-panel > img {
+    display: block; width: auto; height: auto; max-width: 96vw;
+    max-height: calc(94vh - 65px); max-height: calc(94dvh - 65px);
+    object-fit: contain; margin: 0 auto; background: #fff;
+}
+
+/* จุดเตือนหน้าบรรทัดที่ไม่ผ่านเงื่อนไขจากผลตรวจล่าสุด */
+.ex-page .monaco-editor .codelab-error-glyph {
+    background: radial-gradient(circle at center, #ef4444 0 5px, transparent 5.5px) !important;
+    cursor: help;
+}
+
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap');
 
 body:has(.ex-page) { margin: 0; }
@@ -2099,19 +2599,41 @@ body:has(.ex-page) { margin: 0; }
 .ex-quota-item { padding: 5px 9px; border: 1px solid var(--cardline); border-radius: 10px; background: var(--field); }
 .ex-quota-item strong { color: var(--accent); font-weight: 500; }
 .ex-quota-item span { color: var(--muted); }
+.ex-quota-item { min-width: 96px; }
+.ex-quota-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.ex-quota-track {
+    --quota-fill: #93e8b8;
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: #10153580;
+    overflow: hidden;
+}
+.ex-quota-track[data-category="challenge"] { --quota-fill: #ffda91; }
+.ex-quota-track[data-category="chat"] { --quota-fill: #9ed8ff; }
+.ex-quota-track::-webkit-progress-bar { background: transparent; }
+.ex-quota-track::-webkit-progress-value { background: var(--quota-fill); border-radius: 999px; }
+.ex-quota-track::-moz-progress-bar { background: var(--quota-fill); border-radius: 999px; }
 .ex-quota-list > small { color: var(--danger); }
 .ex-exercise-nav { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 99px; background: var(--soft); min-width: 0; }
 .ex-nav-btn { min-height: 35px; padding: 7px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; white-space: nowrap; }
 .ex-nav-btn.on { color: #fff; background: var(--primary); }
 .ex-nav-btn:disabled { opacity: 1 !important; cursor: default; }
-.ex-ws { flex: 1; min-height: 0; display: grid; gap: 14px; grid-template-columns: minmax(295px,27%) minmax(0,1fr) minmax(280px,30%); }
-.ex-ws.no-left { grid-template-columns: minmax(0,1fr) minmax(280px,34%); }
-.ex-ws.full { grid-template-columns: minmax(295px,27%) minmax(0,1fr); }
-.ex-ws.no-left.full { grid-template-columns: minmax(0,1fr); }
+.ex-ws { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--ex-workspace-columns); }
+.ex-resize-handle { display: grid; place-items: center; touch-action: none; user-select: none; color: var(--accent); }
+.ex-resize-handle::after { content: ""; background: currentColor; opacity: .55; border-radius: 999px; }
+.ex-resize-handle:hover::after, .ex-resize-handle:focus-visible::after { opacity: 1; }
+.ex-resize-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ex-resize-x { cursor: col-resize; }
+.ex-resize-x::after { width: 3px; height: 36px; }
+.ex-resize-y { cursor: row-resize; }
+.ex-resize-y::after { width: 36px; height: 3px; }
 .ex-panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--card); border: 1px solid var(--cardline); border-radius: 22px; }
-.ex-right { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
-.ex-preview { flex: 1 1 60%; }
-.ex-console { flex: 0 0 34%; }
+.ex-right { display: grid; grid-template-rows: var(--ex-result-rows); min-height: 0; min-width: 0; }
 .ex-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 17px; display: flex; flex-direction: column; gap: 17px; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 .ex-box { padding: 16px; border: 1px solid var(--cardline); border-radius: 17px; background: var(--field); }
 .ex-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: 99px; background: var(--soft); }
@@ -2202,9 +2724,39 @@ body:has(.ex-page) { margin: 0; }
 .ex-pane-editor { flex: 1; min-height: 0; }
 .ex-live { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
 .ex-live i { width: 7px; height: 7px; border-radius: 50%; background: #529f7d; }
-.ex-frame { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: stretch; background: #fff; color-scheme: light; }
-.ex-frame iframe { width: 100%; height: 100%; border: 0; background: #fff; transition: width .25s ease; }
-.ex-frame iframe.mobile { width: 375px; max-width: 100%; border-left: 1px solid #dde4eb; border-right: 1px solid #dde4eb; }
+.ex-frame { flex: 1; min-height: 0; overflow: auto; background: #fff; color-scheme: light; }
+.ex-frame iframe { display: block; height: 100%; margin-inline: auto; border: 0; background: #fff; }
+.ex-preview-size { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.ex-preview { min-width: 0; min-height: 0; }
+.ex-preview-dialog:not([open]) { display: contents; }
+.ex-preview-dialog[open] {
+    position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%;
+    max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; background: var(--page); color: var(--ink);
+}
+.ex-preview-dialog::backdrop { background: #111329bb; }
+.ex-preview-panel { height: 100%; overflow: visible; }
+.ex-preview-panel .ex-bar-top { border-radius: 23px 23px 0 0; }
+.ex-preview-panel .ex-frame { border-radius: 0 0 23px 23px; }
+.ex-preview-dialog[open] .ex-preview-panel,
+.ex-preview-dialog[open] .ex-bar-top,
+.ex-preview-dialog[open] .ex-frame { border-radius: 0; }
+.ex-preview-dialog[open] .ex-preview-panel { border: 0; }
+.ex-preview-dialog[open] .ex-frame { background: var(--page); }
+.ex-device-picker { position: relative; }
+.ex-device-options {
+    position: absolute; z-index: 20; inset-inline-end: 0; top: calc(100% + 7px);
+    width: 176px; padding: 6px; border: 1px solid var(--cardline); border-radius: 13px;
+    background: var(--card); color: var(--ink); box-shadow: 0 10px 26px #14183d38;
+}
+.ex-device-options strong { display: block; padding: 5px 8px; font-size: 13px; }
+.ex-device-options button {
+    display: flex; justify-content: space-between; width: 100%; min-height: 34px;
+    padding: 5px 9px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+}
+.ex-device-options button:hover, .ex-device-options button:focus-visible { background: var(--soft); }
+.ex-device-options button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
 .ex-console-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; font-size: 14px; line-height: 1.85; background: var(--field); }
 .ex-log { padding: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ex-log.mute { color: var(--muted); font-size: 13px; }
@@ -2242,12 +2794,12 @@ body:has(.ex-page) { margin: 0; }
 @media (max-width:1180px) {
   .ex-ws, .ex-ws.no-left, .ex-ws.full, .ex-ws.no-left.full { grid-template-columns: minmax(0,1fr); }
   .ex-page.ex { height: auto; min-height: 100svh; overflow: visible; }
-  .ex-ws { flex: none; }
+  .ex-ws { flex: none; gap: 14px; }
+  .ex-resize-x { display: none; }
+  .ex-right { height: 674px; }
   .ex-scroll { overflow: visible; }
   .ex-editor { height: 560px; }
   .ex-editor.split { height: 780px; }
-  .ex-preview { flex: none; height: 400px; }
-  .ex-console { flex: none; height: 260px; }
   .ex-header { position: sticky; top: 10px; z-index: 30; border-radius: 23px; }
 }
 @media (max-width:860px) {
@@ -2275,7 +2827,7 @@ body:has(.ex-page) { margin: 0; }
   .ex-editor .ex-tools .hp-btn { margin-left: auto; }
   .ex-editor { height: 540px; }
   .ex-editor.split { height: 780px; }
-  .ex-preview { height: 360px; }
+  .ex-right { height: 600px; }
   .ex-chat { right: 10px; bottom: 10px; max-width: calc(100vw - 20px); max-height: calc(100svh - 20px); }
   .ex-chat-input input { font-size: 16px; }
 }
@@ -2300,19 +2852,24 @@ body:has(.ex-page) { margin: 0; }
  --warm:#dbc397; --warm-bg:#40392e;
  background:radial-gradient(ellipse at 100% 0%,#53357533,transparent 45%),linear-gradient(160deg,#101432,#181743 45%,#10132e);
 }
-.ex-v2 .ex-header { padding:12px 14px; min-height:74px; border-radius:28px; background:#315ba8; border-color:#ffffff47; color:#fff; }
-.ex-v2.dark .ex-header { background:#282953; border-color:#ffffff38; }
-.ex-v2 .ex-header .hp-btn.soft { background:#ffffff1a; color:#fff; border-color:#ffffff38; }
-.ex-v2 .ex-header .hp-iconbtn { width:46px; height:46px; background:#ffffff33; color:#fff; border-color:transparent; }
+.ex-v2 .ex-header {
+ padding:0; min-height:0; position:relative; top:auto;
+ background:transparent; border:0; box-shadow:none; backdrop-filter:none; color:var(--ink);
+}
+.ex-v2 .ex-header-left, .ex-v2 .ex-header-right {
+ padding:8px; border:1px solid var(--cardline); border-radius:22px;
+ background:#ffffff72; backdrop-filter:blur(12px);
+}
+.ex-v2.dark .ex-header-left, .ex-v2.dark .ex-header-right { background:#2020449c; }
+.ex-v2 .ex-header .hp-btn.soft, .ex-v2 .ex-header .hp-iconbtn { background:var(--soft); color:var(--ink); border-color:var(--cardline); }
+.ex-v2 .ex-header .hp-iconbtn { width:46px; height:46px; }
 .ex-v2 .ex-theme-image { display:block; width:22px; height:22px; object-fit:contain; }
-.ex-v2 .ex-exercise-nav { background:#ffffff1a; }
-.ex-v2 .ex-nav-btn { color:#f1f3ff; }
-.ex-v2 .ex-nav-btn.on { color:#171735; background:#fff; }
-.ex-v2 .ex-quota-item { background:#ffffff12; border-color:#ffffff38; border-radius:13px; }
-.ex-v2 .ex-quota-item strong,.ex-v2 .ex-quota-item span { color:#f1f3ff; }
-.ex-v2 .ex-quota-item strong { font-weight:600; }
-.ex-v2 .ex-quota-list > small { color:#ffdbdf; }
-.ex-v2 .ex-header button:focus-visible { outline-color:#ffe68a; }
+.ex-v2 .ex-exercise-nav { background:var(--soft); }
+.ex-v2 .ex-nav-btn { color:var(--muted); }
+.ex-v2 .ex-nav-btn.on { color:var(--primary-ink); background:var(--primary); }
+.ex-v2 .ex-quota-item { background:var(--field); border-color:var(--cardline); border-radius:13px; }
+.ex-v2 .ex-quota-item strong { color:var(--ink); font-weight:600; }
+.ex-v2 .ex-quota-list > small { color:var(--danger); }
 .ex-v2 .ex-panel { border-radius:24px; background:var(--card); }
 .ex-v2 .ex-box { border-radius:19px; }
 .ex-v2 .ex-rich,.ex-v2 .ex-ai-text,.ex-v2 .ex-reco { line-height:1.95; }
@@ -2338,9 +2895,7 @@ body:has(.ex-page) { margin: 0; }
  .ex-v2 .ex-tool:hover:not(:disabled) { border-color:var(--accent); }
  .ex-v2 .hp-iconbtn:hover:not(:disabled) { transform:translateY(-1px); }
 }
-@media(max-width:1180px) { .ex-v2 .ex-header { border-radius:25px; } }
 @media(max-width:600px) {
- .ex-v2 .ex-header { padding:10px; min-height:60px; border-radius:23px; }
  .ex-v2 .ex-header .hp-iconbtn { width:38px; height:38px; }
  .ex-v2 .ex-panel { border-radius:22px; } .ex-v2 .ex-quota-item { border-radius:10px; }
 }

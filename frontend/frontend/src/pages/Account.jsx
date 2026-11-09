@@ -46,12 +46,6 @@ const I = {
             <path d="M4 21c0-4 3.5-6 8-6s8 2 8 6" />
         </>
     ),
-    mail: (
-        <>
-            <rect x="3" y="5" width="18" height="14" rx="3" />
-            <path d="M3 7l9 6 9-6" />
-        </>
-    ),
 };
 
 function Account() {
@@ -85,7 +79,7 @@ const [isDeletingImage, setIsDeletingImage] = useState(false);
 
 const fileInputRef = useRef(null);
 
-const API_BASE_URL = "https://codelab-api-b0no.onrender.com";
+const API_BASE_URL = "http://localhost:5000";
 
     /* ================= THEME ================= */
     const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
@@ -124,7 +118,7 @@ const API_BASE_URL = "https://codelab-api-b0no.onrender.com";
             // -------------------------------------------------
 
             const response = await fetch(
-                `https://codelab-api-b0no.onrender.com/api/account/${user.id}/name`,
+                `http://localhost:5000/api/account/${user.id}/name`,
                 {
                     method: "PUT",
 
@@ -307,19 +301,17 @@ const handleDeleteProfileImage = async () => {
 };
 
     const displayName = user?.name || "ผู้ใช้งาน";
-    const initial = displayName.trim().charAt(0).toUpperCase() || "U";
 
     return (
-        <div className={`hp ${isDark ? "dark" : ""}`}>
+        <div className={`hp account-page ${isDark ? "dark" : ""}`}>
             <style>{css}</style>
 
             {/* ===== Navbar ===== */}
-            <header className="hp-nav">
+            <header className="account-nav">
                 <Link className="hp-btn soft small" to="/user-home">
+                    <Icon size={18}>{I.back}</Icon>
                     ย้อนกลับ
                 </Link>
-
-                <span className="hp-nav-title">จัดการบัญชี</span>
 
                 <button
                     type="button"
@@ -333,169 +325,150 @@ const handleDeleteProfileImage = async () => {
             </header>
 
             {/* ===== Layout ===== */}
-            <section className="hp-layout">
-                {/* Profile summary */}
-                <aside className="hp-card hp-profile">
-                    <div className="hp-avatar">
-    {profileImage ? (
-        <img
-            src={`${API_BASE_URL}${profileImage}`}
-            alt="รูปโปรไฟล์"
-        />
-    ) : (
-        initial
-    )}
-</div>
-
-<input
-    ref={fileInputRef}
-    type="file"
-    accept="image/jpeg,image/png,image/webp"
-    onChange={handleProfileImageChange}
-    hidden
-/>
-
-<div className="hp-profile-actions">
-    <button
-        type="button"
-        className="hp-btn primary small"
-        onClick={() => fileInputRef.current?.click()}
-        disabled={isUploadingImage || isDeletingImage}
-    >
-        {isUploadingImage
-            ? "กำลังบันทึก..."
-            : profileImage
-                ? "เปลี่ยนรูป"
-                : "เพิ่มรูปโปรไฟล์"}
-    </button>
-
-    {profileImage && (
-        <button
-            type="button"
-            className="hp-btn soft small"
-            onClick={handleDeleteProfileImage}
-            disabled={isUploadingImage || isDeletingImage}
-        >
-            {isDeletingImage ? "กำลังลบ..." : "ลบรูป"}
-        </button>
-    )}
-</div>
-                    <h2>{displayName}</h2>
-                    <p>{email || "ไม่มีอีเมล"}</p>
-                </aside>
-
-                {/* Form */}
-                <main className="hp-card hp-form">
-                    <div className="hp-sec-head">
-                        <span className="hp-chip">
-                            <i /> ข้อมูลส่วนตัว
-                        </span>
-                        <h1>จัดการบัญชี</h1>
-                    </div>
-
-                    {/* ==================== ชื่อ ==================== */}
-                    <div className="hp-field">
-                        <label htmlFor="account-name">
-                            <span className="hp-ico violet">
-                                <Icon size={16}>{I.user}</Icon>
-                            </span>
-                            ชื่อ
-                        </label>
-
-                        <div className="hp-field-row">
-                            <input
-                                id="account-name"
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                disabled={!isEditingName}
-                                className={isEditingName ? "editing" : ""}
-                            />
-
-                            {/* ปุ่มแก้ไขชื่อ */}
-                            {!isEditingName && (
-                                <button
-                                    type="button"
-                                    className="hp-iconbtn"
-                                    onClick={() => {
-                                        setIsEditingName(true);
-                                        setMessage("");
-                                    }}
-                                    title="แก้ไขชื่อ"
-                                    aria-label="แก้ไขชื่อ"
-                                >
-                                    <Icon size={18}>{I.edit}</Icon>
-                                </button>
+            <main className="account-content">
+                <div className="hp-sec-head">
+                    <p className="account-kicker">บัญชีของฉัน</p>
+                    {/* <h1>จัดการบัญชี</h1> */}
+                    <p className="account-intro">ดูข้อมูลบัญชี แก้ไขชื่อ และจัดการรูปโปรไฟล์ของคุณ</p>
+                </div>
+                <div className="hp-layout">
+                    {/* Profile summary */}
+                    <aside className="hp-card hp-profile">
+                        <div className="hp-avatar">
+                            {profileImage ? (
+                                <img src={`${API_BASE_URL}${profileImage}`} alt="รูปโปรไฟล์" />
+                            ) : (
+                                <Icon size={58}>{I.user}</Icon>
                             )}
                         </div>
+                        <h2>{displayName}</h2>
+                        <p>{email || "ไม่มีอีเมล"}</p>
 
-                        {/* ==================== ปุ่มบันทึก ==================== */}
-                        {isEditingName && (
-                            <div className="hp-actions">
-                                <button
-                                    type="button"
-                                    className="hp-btn primary small"
-                                    onClick={handleSaveName}
-                                    disabled={isSavingName}
-                                >
-                                    <Icon size={16}>{I.check}</Icon>
-                                    {isSavingName ? "กำลังบันทึก..." : "บันทึก"}
-                                </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleProfileImageChange}
+                            hidden
+                        />
 
+                        <div className="hp-profile-actions">
+                            <button
+                                type="button"
+                                className="hp-btn primary small"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isUploadingImage || isDeletingImage}
+                            >
+                                {isUploadingImage
+                                    ? "กำลังบันทึก..."
+                                    : profileImage ? "เปลี่ยนรูป" : "เพิ่มรูปโปรไฟล์"}
+                            </button>
+                            {profileImage && (
                                 <button
                                     type="button"
                                     className="hp-btn soft small"
-                                    onClick={() => {
-                                        setName(user?.name || "");
-                                        setIsEditingName(false);
-                                        setMessage("");
-                                    }}
-                                    disabled={isSavingName}
+                                    onClick={handleDeleteProfileImage}
+                                    disabled={isUploadingImage || isDeletingImage}
                                 >
-                                    ยกเลิก
+                                    {isDeletingImage ? "กำลังลบ..." : "ลบรูป"}
                                 </button>
+                            )}
+                        </div>
+                    </aside>
+
+                    {/* Form */}
+                    <section className="hp-card hp-form" aria-labelledby="account-details-title">
+                        <h2 id="account-details-title">ข้อมูลส่วนตัว</h2>
+
+                        {/* ==================== ชื่อ ==================== */}
+                        <div className="hp-field">
+                            <label htmlFor="account-name">
+                                ชื่อ
+                            </label>
+
+                            <div className="hp-field-row">
+                                <input
+                                    id="account-name"
+                                    type="text"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    disabled={!isEditingName}
+                                    className={isEditingName ? "editing" : ""}
+                                />
+
+                                {/* ปุ่มแก้ไขชื่อ */}
+                                {!isEditingName && (
+                                    <button
+                                        type="button"
+                                        className="hp-iconbtn"
+                                        onClick={() => {
+                                            setIsEditingName(true);
+                                            setMessage("");
+                                        }}
+                                        title="แก้ไขชื่อ"
+                                        aria-label="แก้ไขชื่อ"
+                                    >
+                                        <Icon size={18}>{I.edit}</Icon>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* ==================== ปุ่มบันทึก ==================== */}
+                            {isEditingName && (
+                                <div className="hp-actions">
+                                    <button
+                                        type="button"
+                                        className="hp-btn primary small"
+                                        onClick={handleSaveName}
+                                        disabled={isSavingName}
+                                    >
+                                        <Icon size={16}>{I.check}</Icon>
+                                        {isSavingName ? "กำลังบันทึก..." : "บันทึก"}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="hp-btn soft small"
+                                        onClick={() => {
+                                            setName(user?.name || "");
+                                            setIsEditingName(false);
+                                            setMessage("");
+                                        }}
+                                        disabled={isSavingName}
+                                    >
+                                        ยกเลิก
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* ==================== อีเมล ==================== */}
+                        <div className="hp-field">
+                            <label htmlFor="account-email">
+                                อีเมล
+                            </label>
+
+                            <div className="hp-field-row">
+                                <input
+                                    id="account-email"
+                                    type="email"
+                                    value={email}
+                                    disabled
+                                />
+
+                            </div>
+                        </div>
+
+                        {/* ==================== ข้อความแจ้งเตือน ==================== */}
+                        {message && (
+                            <div className={`hp-alert ${messageType}`} role="status">
+                                <Icon size={18}>{messageType === "ok" ? I.check : I.alert}</Icon>
+                                {message}
                             </div>
                         )}
-                    </div>
-
-                    {/* ==================== อีเมล ==================== */}
-                    <div className="hp-field">
-                        <label htmlFor="account-email">
-                            <span className="hp-ico blue">
-                                <Icon size={16}>{I.mail}</Icon>
-                            </span>
-                            อีเมล
-                        </label>
-
-                        <div className="hp-field-row">
-                            <input
-                                id="account-email"
-                                type="email"
-                                value={email}
-                                disabled
-                            />
-
-                            {/* ปุ่มแก้ไขอีเมล */}
-                            <button
-                                type="button"
-                                className="hp-iconbtn"
-                                title="แก้ไขอีเมล"
-                                aria-label="แก้ไขอีเมล"
-                            >
-                                <Icon size={18}>{I.edit}</Icon>
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* ==================== ข้อความแจ้งเตือน ==================== */}
-                    {message && (
-                        <div className={`hp-alert ${messageType}`} role="status">
-                            <Icon size={18}>{messageType === "ok" ? I.check : I.alert}</Icon>
-                            {message}
-                        </div>
-                    )}
-                </main>
-            </section>
+                    </section>
+                </div>
+            </main>
         </div>
     );
 }
@@ -503,7 +476,7 @@ const handleDeleteProfileImage = async () => {
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
 
-.hp {
+.account-page {
     --ink: #2a2d6b;
     --muted: #7d82aa;
     --card: rgba(255,255,255,.8);
@@ -514,7 +487,7 @@ const css = `
     --shadow: 0 10px 30px rgba(120,110,200,.12), 0 2px 6px rgba(120,110,200,.06);
     width: 100%;
     min-height: 100vh;
-    padding: 20px 28px 40px;
+    padding: 36px 28px 48px;
     font-family: 'Prompt', 'Sarabun', sans-serif;
     color: var(--ink);
     background:
@@ -524,84 +497,82 @@ const css = `
         #f6f5ff;
     transition: background .3s, color .3s;
 }
-.hp.dark {
-    --ink: #eceeff;
-    --muted: #a5aad4;
-    --card: rgba(34,36,82,.72);
-    --cardline: rgba(255,255,255,.08);
-    --soft: #2b2e66;
-    --track: #2b2e66;
-    --field: #262a5c;
-    --shadow: 0 10px 30px rgba(0,0,0,.35);
-    background:
-        radial-gradient(900px 520px at 90% 0%, #2c2470 0%, transparent 60%),
-        radial-gradient(800px 520px at 0% 40%, #14335a 0%, transparent 60%),
-        #12132e;
+.account-page.dark {
+    --ink: #eeedff;
+    --muted: #aaa6d2;
+    --card: #1e1b49;
+    --cardline: #383368;
+    --soft: #2d285f;
+    --track: #383368;
+    --field: #272255;
+    --shadow: none;
+    background: #13112e;
 }
-.hp, .hp * { box-sizing: border-box; }
-.hp a { color: inherit; text-decoration: none; }
-.hp h1, .hp h2, .hp h3, .hp p { margin: 0; }
+.account-page, .account-page * { box-sizing: border-box; }
+.account-page a { color: inherit; text-decoration: none; }
+.account-page h1, .account-page h2, .account-page h3, .account-page p { margin: 0; }
 
 /* Buttons */
-.hp-btn {
+.account-page .hp-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     height: 50px; padding: 0 26px; border-radius: 999px; border: 0; cursor: pointer;
     font: inherit; font-size: 15px; font-weight: 500; transition: transform .15s ease, box-shadow .15s ease, opacity .15s;
 }
-.hp-btn:hover:not(:disabled) { transform: translateY(-2px); }
-.hp-btn:disabled { opacity: .5; cursor: not-allowed; }
-.hp-btn.small { height: 42px; padding: 0 20px; font-size: 14px; }
-.hp-btn.primary {
+.account-page .hp-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.account-page .hp-btn:disabled { opacity: .5; cursor: not-allowed; }
+.account-page .hp-btn.small { height: 42px; padding: 0 20px; font-size: 14px; }
+.account-page .hp-btn.primary {
     color: #fff; background: linear-gradient(135deg, #8b5cf6, #6366f1);
     box-shadow: 0 10px 22px rgba(124,92,246,.35), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.hp-btn.soft { color: #5b4bc4; background: var(--soft); }
-.hp.dark .hp-btn.soft { color: #d8ceff; }
-.hp a:focus-visible, .hp button:focus-visible, .hp input:focus-visible { outline: 3px solid #b9a5ff; outline-offset: 2px; }
+.account-page .hp-btn.soft { color: #5b4bc4; background: var(--soft); }
+.account-page.dark .hp-btn.soft { color: #d8ceff; }
+.account-page a:focus-visible, .account-page button:focus-visible, .account-page input:focus-visible { outline: 3px solid #b9a5ff; outline-offset: 2px; }
 
-.hp-iconbtn {
+.account-page .hp-iconbtn {
     display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
     flex-shrink: 0; cursor: pointer; color: #7c6fd0; background: linear-gradient(180deg, #f3f1ff, #e7e3fa);
     box-shadow: 0 4px 10px rgba(120,110,200,.18), inset 0 1px 0 #fff; transition: transform .15s ease;
 }
-.hp.dark .hp-iconbtn { color: #cfc6ff; background: #2b2e66; box-shadow: none; }
-.hp-iconbtn:hover { transform: translateY(-1px); }
+.account-page.dark .hp-iconbtn { color: #cfc6ff; background: #2b2e66; box-shadow: none; }
+.account-page .hp-iconbtn:hover { transform: translateY(-1px); }
 
 /* Cards */
-.hp-card {
-    background: var(--card); border: 1px solid var(--cardline); border-radius: 26px;
+.account-page .hp-card {
+    background: var(--card); border: 1px solid var(--cardline); border-radius: 24px;
     box-shadow: var(--shadow); backdrop-filter: blur(14px);
 }
-.hp-ico { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 11px; box-shadow: inset 0 1px 0 #fff, 0 4px 10px rgba(120,110,200,.12); }
-.hp-ico.violet { background: linear-gradient(145deg, #ede4ff, #d9c8ff); color: #8b5cf6; }
-.hp-ico.blue { background: linear-gradient(145deg, #d9f3ff, #b5e5fb); color: #0ea5e9; }
 
-/* Nav */
-.hp-nav {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 10px 12px; border-radius: 999px; position: sticky; top: 12px; z-index: 30; margin-bottom: 24px;
-    background: var(--card); border: 1px solid var(--cardline);
-    box-shadow: var(--shadow); backdrop-filter: blur(14px);
+/* Navigation and page layout */
+.account-page .account-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: min(100%, 1040px); margin: 0 auto;
+    background: transparent;
 }
-.hp-nav-title { flex: 1; min-width: 0; text-align: center; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Layout : เต็มความกว้างจอ */
-.hp-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; width: 100%; }
+.account-page .account-nav .hp-btn.soft, .account-page .account-nav .hp-iconbtn {
+    color: var(--ink); background: transparent; box-shadow: none;
+    border: 1px solid transparent;
+}
+.account-page .account-nav .hp-btn.small { padding-inline: 0 10px; }
+.account-page .account-nav .hp-btn.soft:hover, .account-page .account-nav .hp-iconbtn:hover {
+    background: var(--soft);
+}
+.account-page .account-content { width: min(100%, 1040px); margin: 20px auto 0; }
+.account-page .hp-layout { display: grid; grid-template-columns: minmax(0, 340fr) minmax(0, 668fr); gap: 32px; align-items: start; }
 
 /* Profile */
-.hp-profile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 28px; text-align: center; position: sticky; top: 90px; }
-.hp-avatar {
-    display: grid; place-items: center; width: 108px; height: 108px; margin-bottom: 10px; border-radius: 50%;
-    font-size: 44px; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #8b5cf6, #ec4899);
-    box-shadow: 0 12px 26px rgba(124,92,246,.35), inset 0 1px 0 rgba(255,255,255,.35);
-}
-    .hp-avatar {
+.account-page .hp-profile { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 28px 24px 32px; text-align: center; min-width: 0; }
+.account-page .hp-avatar {
+    display: grid; place-items: center; width: 128px; height: 128px; margin-bottom: 18px; border-radius: 50%;
+    border: 4px solid #6846f4;
+    color: #6652b8; background: #e6ddff;
     overflow: hidden;
     flex-shrink: 0;
 }
 
-.hp-avatar img {
+.account-page.dark .hp-avatar { color: #d5cdff; background: #383279; }
+
+.account-page .hp-avatar img {
     display: block;
     width: 100%;
     height: 100%;
@@ -609,62 +580,53 @@ const css = `
     border-radius: 50%;
 }
 
-.hp-profile-actions {
+.account-page .hp-profile-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
-    margin-top: 8px;
+    gap: 10px;
+    margin-top: 20px;
 }
-.hp-profile h2 { font-size: 21px; font-weight: 600; overflow-wrap: anywhere; }
-.hp-profile p { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.account-page .hp-profile-actions .hp-btn { height: 44px; font-weight: 600; }
+.account-page.dark .hp-btn.primary { background: #6343ef; box-shadow: none; }
+.account-page .hp-profile h2 { font-size: 24px; line-height: 36px; font-weight: 600; overflow-wrap: anywhere; }
+.account-page .hp-profile p { margin-top: 8px; font-size: 15px; line-height: 24px; color: var(--muted); overflow-wrap: anywhere; }
 
 /* Form */
-.hp-form { display: flex; flex-direction: column; gap: 26px; padding: 34px 40px 40px; min-height: calc(100vh - 110px); }
-.hp-sec-head { padding-bottom: 22px; border-bottom: 1px solid var(--track); }
-.hp-chip {
-    display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; margin-bottom: 12px;
-    border-radius: 999px; font-size: 12.5px; color: #5b4bc4; background: var(--soft);
-}
-.hp.dark .hp-chip { color: #c9baff; }
-.hp-chip i { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 4px #d9f8ea; }
-.hp.dark .hp-chip i { box-shadow: 0 0 0 4px rgba(16,185,129,.25); }
-.hp-sec-head h1 {
-    font-size: clamp(26px, 3.6vw, 36px); line-height: 1.3; font-weight: 700; letter-spacing: -.3px;
-    background: linear-gradient(90deg, #7c3aed, #ec4899);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+.account-page .hp-form { display: flex; flex-direction: column; gap: 22px; padding: 32px; min-width: 0; }
+.account-page .hp-form h2 { font-size: 22px; line-height: 30px; padding-bottom: 19px; border-bottom: 1px solid var(--track); }
+.account-page .hp-sec-head { margin-bottom: 32px; }
+.account-page .account-kicker { color: #6349b0; font-size: 14px; font-weight: 600; line-height: 24px; margin-bottom: 10px; }
+.account-page.dark .account-kicker { color: #cbbaff; }
+.account-page .hp-sec-head h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.25; font-weight: 500; }
+.account-page .account-intro { color: var(--muted); margin-top: 12px; font-size: 16px; line-height: 24px; }
 
-.hp-field { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
-.hp-field label { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; }
-.hp-field-row { display: flex; align-items: center; gap: 12px; }
-.hp-field input {
-    flex: 1; min-width: 0; height: 50px; padding: 0 20px; border: 2px solid transparent; border-radius: 999px;
+.account-page .hp-field { display: flex; flex-direction: column; gap: 8px; }
+.account-page .hp-field label { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 24px; font-weight: 600; }
+.account-page .hp-field-row { display: flex; align-items: center; gap: 12px; }
+.account-page .hp-field input {
+    flex: 1; min-width: 0; height: 48px; padding: 0 20px; border: 2px solid transparent; border-radius: 999px;
     outline: 0; font: inherit; font-size: 15px; color: var(--ink); background: var(--field);
     transition: border-color .15s, box-shadow .15s;
 }
-.hp-field input:disabled { cursor: default; opacity: .8; -webkit-text-fill-color: var(--ink); }
-.hp-field input.editing { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); background: var(--card); }
-.hp-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-page .hp-field input:disabled { cursor: default; opacity: 1; -webkit-text-fill-color: var(--ink); }
+.account-page .hp-field input.editing { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.2); background: var(--card); }
+.account-page .hp-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Alert */
-.hp-alert { display: flex; align-items: center; gap: 10px; max-width: 640px; padding: 12px 18px; border-radius: 18px; font-size: 14.5px; font-weight: 500; }
-.hp-alert.ok { color: #047857; background: #d9f8ea; }
-.hp-alert.error { color: #be185d; background: #ffe4ee; }
-.hp.dark .hp-alert.ok { color: #86efc5; background: rgba(16,185,129,.18); }
-.hp.dark .hp-alert.error { color: #ffb3d1; background: rgba(236,72,153,.18); }
+.account-page .hp-alert { display: flex; align-items: center; gap: 10px; max-width: 640px; padding: 12px 18px; border-radius: 18px; font-size: 14.5px; font-weight: 500; }
+.account-page .hp-alert.ok { color: #047857; background: #d9f8ea; }
+.account-page .hp-alert.error { color: #be185d; background: #ffe4ee; }
+.account-page.dark .hp-alert.ok { color: #86efc5; background: rgba(16,185,129,.18); }
+.account-page.dark .hp-alert.error { color: #ffb3d1; background: rgba(236,72,153,.18); }
 
 /* Responsive */
-@media (prefers-reduced-motion: reduce) { .hp * { transition: none !important; } }
-@media (max-width: 1000px) {
-    .hp-layout { grid-template-columns: minmax(0, 1fr); }
-    .hp-profile { position: static; }
-    .hp-form { min-height: 0; }
-}
+@media (prefers-reduced-motion: reduce) { .account-page * { transition: none !important; } }
 @media (max-width: 720px) {
-    .hp { padding: 12px 12px 32px; }
-    .hp-form { padding: 22px 18px 28px; }
-    .hp-nav-title { display: none; }
+    .account-page { padding: 12px 16px 32px; }
+    .account-page .hp-layout { grid-template-columns: minmax(0, 1fr); }
+    .account-page .hp-profile { padding: 26px 18px; }
+    .account-page .hp-form { padding: 22px 18px 28px; }
 }
 `;
 

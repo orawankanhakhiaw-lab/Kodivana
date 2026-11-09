@@ -285,7 +285,7 @@ const getImageUrl = (image) => {
         return image;
     }
 
-    return `https://codelab-api-b0no.onrender.com${image}`;
+    return `http://localhost:5000${image}`;
 };
 
 const isExerciseOfLesson = (exercise, lesson) => {

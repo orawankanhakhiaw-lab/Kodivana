@@ -7,7 +7,7 @@ function ExerciseDetail({ language }) {
     useEffect(() => {
 
         fetch(
-            `https://codelab-api-b0no.onrender.com/api/admin/dashboard/exercises/${language}`
+            `http://localhost:5000/api/admin/dashboard/exercises/${language}`
         )
             .then(res => res.json())
             .then(data => {

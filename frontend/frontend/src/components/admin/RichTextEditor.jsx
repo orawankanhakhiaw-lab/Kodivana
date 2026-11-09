@@ -1,5 +1,6 @@
+
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, Extension, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { TextStyle, Color, FontSize, FontFamily } from "@tiptap/extension-text-style";
@@ -11,6 +12,71 @@ import "../../styles/RichTextContent.css";
 const FONTS = ["Prompt", "Sarabun", "Arial", "Tahoma"];
 const SIZES = ["12px", "14px", "16px", "18px", "20px", "22px", "24px", "28px", "32px", "36px", "40px", "48px", "56px"];
 
+const LINE_HEIGHTS = ["0.5", "1", "1.15", "1.25", "1.5", "2", "2.5", "3"];
+const SPACING_BLOCKS = ["paragraph", "heading"];
+
+function selectedSpacingBlocks(doc, selection) {
+    const blocks = new Map();
+
+    for (const { $from, $to } of selection.ranges) {
+        doc.nodesBetween($from.pos, $to.pos, (node, position) => {
+            if (!SPACING_BLOCKS.includes(node.type.name)) return;
+
+            // A selection ending before the next paragraph's text excludes it.
+            if ($from.pos !== $to.pos && $to.pos === position + 1) return false;
+
+            blocks.set(position, node);
+            return false;
+        });
+    }
+
+    return blocks;
+}
+
+const BlockLineHeight = Extension.create({
+    name: "blockLineHeight",
+
+    addGlobalAttributes() {
+        return [{
+            types: SPACING_BLOCKS,
+            attributes: {
+                lineHeight: {
+                    default: null,
+                    parseHTML: element => {
+                        const value = element.style.lineHeight;
+                        return LINE_HEIGHTS.includes(value) ? value : null;
+                    },
+                    renderHTML: ({ lineHeight }) =>
+                        LINE_HEIGHTS.includes(lineHeight)
+                            ? { style: `line-height: ${lineHeight}` }
+                            : {},
+                },
+            },
+        }];
+    },
+
+    addCommands() {
+        return {
+            setBlockLineHeight: value => ({ tr, dispatch }) => {
+                if (value !== null && !LINE_HEIGHTS.includes(value)) return false;
+
+                const blocks = selectedSpacingBlocks(tr.doc, tr.selection);
+                if (!blocks.size) return false;
+
+                if (dispatch) {
+                    for (const [position, node] of blocks) {
+                        if (node.attrs.lineHeight !== value) {
+                            tr.setNodeAttribute(position, "lineHeight", value);
+                        }
+                    }
+                }
+
+                return true;
+            },
+        };
+    },
+});
+
 function createExtensions() {
     return [
         // Underline is included in StarterKit v3; register it only once.
@@ -19,7 +85,7 @@ function createExtensions() {
             bulletList: { keepMarks: true },
             orderedList: { keepMarks: true },
         }),
-        TextStyle, Color, FontSize, FontFamily,
+        TextStyle, Color, FontSize, FontFamily, BlockLineHeight,
         Highlight.configure({ multicolor: true }),
         TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"], defaultAlignment: "left" }),
         TableKit.configure({ table: { resizable: true, HTMLAttributes: { class: "rte-table" } } }),
@@ -78,6 +144,11 @@ export default function RichTextEditor({ value = "", onChange, placeholder = "�
     const run = command => () => command(editor.chain().focus()).run();
     const font = String(editor.getAttributes("textStyle").fontFamily || "Prompt").replace(/["']/g, "");
     const size = editor.getAttributes("textStyle").fontSize || "";
+    const spacingBlocks = selectedSpacingBlocks(editor.state.doc, editor.state.selection);
+    const selectedLineHeights = new Set(
+        Array.from(spacingBlocks.values(), node => node.attrs.lineHeight || "")
+    );
+    const lineHeight = selectedLineHeights.size > 1 ? "mixed" : selectedLineHeights.values().next().value || "";
     const color = editor.getAttributes("textStyle").color || "#2c2842";
     const inTable = editor.isActive("table");
     const rowCount = Number(rows);
@@ -111,6 +182,17 @@ export default function RichTextEditor({ value = "", onChange, placeholder = "�
                         {SIZES.map(item => <option key={item} value={item}>{item.replace("px", "")}</option>)}
                     </select>
                 </label>
+                <label className="rte-select-label">ระยะบรรทัด
+                    <select
+                        value={lineHeight}
+                        disabled={spacingBlocks.size === 0}
+                        onChange={event => editor.chain().focus().setBlockLineHeight(event.target.value || null).run()}
+                    >
+                        {lineHeight === "mixed" && <option value="mixed" disabled>หลายค่า</option>}
+                        <option value="">ค่าเริ่มต้น</option>
+                        {LINE_HEIGHTS.map(item => <option key={item} value={item}>{item}</option>)}
+                    </select>
+                </label>
             </div>
             <div className="rte-group">
                 <ToolButton label="ตัวหนา" active={editor.isActive("bold")} onClick={run(c => c.toggleBold())}><b>B</b></ToolButton>
@@ -131,7 +213,7 @@ export default function RichTextEditor({ value = "", onChange, placeholder = "�
                 <button type="button" className={`rte-tool ${tableOpen ? "is-active" : ""}`} aria-expanded={tableOpen} aria-controls={`${editorId}-table`} onMouseDown={event => event.preventDefault()} onClick={() => setTableOpen(open => !open)}>▦ สร้างตาราง</button>
             </div>
             <div className="rte-group">
-                <ToolButton label="ล้างรูปแบบข้อความที่เลือก" onClick={run(c => c.unsetAllMarks().setParagraph().unsetTextAlign())}>ล้างรูปแบบ</ToolButton>
+                <ToolButton label="ล้างรูปแบบข้อความที่เลือก" onClick={run(c => c.unsetAllMarks().setParagraph().unsetTextAlign().setBlockLineHeight(null))}>ล้างรูปแบบ</ToolButton>
                 <ToolButton label="ย้อนกลับ" disabled={!editor.can().undo()} onClick={run(c => c.undo())}>↶</ToolButton>
                 <ToolButton label="ทำซ้ำ" disabled={!editor.can().redo()} onClick={run(c => c.redo())}>↷</ToolButton>
             </div>
@@ -162,6 +244,6 @@ export default function RichTextEditor({ value = "", onChange, placeholder = "�
         <div className="rte-surface" data-empty={editor.isEmpty ? "true" : "false"} data-placeholder={placeholder}>
             <EditorContent editor={editor} />
         </div>
-        <div className="rte-footer">เลือกข้อความก่อนเปลี่ยนฟอนต์ ขนาด หรือสี · บันทึกการจัดรูปแบบพร้อมเนื้อหา</div>
+        <div className="rte-footer">เลือกข้อความเพื่อจัดรูปแบบ · ระยะบรรทัดใช้กับย่อหน้าที่เคอร์เซอร์อยู่หรือย่อหน้าที่เลือก</div>
     </div>;
 }

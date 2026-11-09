@@ -81,7 +81,8 @@ function createJob({
     exerciseId,
     exerciseType,
     language,
-    prompt
+    prompt,
+    deferred = false
 }) {
     const numericUserId = Number(userId);
     const numericExerciseId = Number(exerciseId);
@@ -126,7 +127,7 @@ function createJob({
     }
 
     if (
-        pendingQueue.length >= MAX_PENDING_JOBS
+        pendingQueue.length + Array.from(jobs.values()).filter(item => item.deferred).length >= MAX_PENDING_JOBS
     ) {
         throw createQueueError(
             "AI_QUEUE_FULL",
@@ -159,10 +160,11 @@ function createJob({
 
     jobs.set(job.id, job);
 
-    pendingQueue.push(job.id);
+    if (!deferred) pendingQueue.push(job.id);
+    job.deferred = deferred;
 
     // เริ่มทำงานโดยไม่บล็อก HTTP Response
-    setImmediate(processQueue);
+    if (!deferred) setImmediate(processQueue);
 
     return getPublicJob(job);
 }
@@ -508,7 +510,7 @@ function retryJob(jobId, userId) {
     }
 
     if (
-        pendingQueue.length >= MAX_PENDING_JOBS
+        pendingQueue.length + Array.from(jobs.values()).filter(item => item.deferred).length >= MAX_PENDING_JOBS
     ) {
         throw createQueueError(
             "AI_QUEUE_FULL",
@@ -538,7 +540,7 @@ function cleanupOldJobs() {
 
     for (const [jobId, job] of jobs) {
         if (
-            job.status !== "completed" &&
+            !job.deferred && job.status !== "completed" &&
             job.status !== "failed"
         ) {
             continue;
@@ -581,7 +583,16 @@ function getQueueStats() {
 // 14. EXPORT
 // ==========================================
 
+function startJob(jobId, userId) {
+    const job = jobs.get(String(jobId));
+    if (!job || job.userId !== Number(userId) || !job.deferred) return;
+    job.deferred = false;
+    pendingQueue.push(job.id);
+    setImmediate(processQueue);
+}
+
 module.exports = {
+    startJob,
     createJob,
     getJob,
     retryJob,
