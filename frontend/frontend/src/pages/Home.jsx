@@ -306,7 +306,7 @@ function CoursePreview({ category, onDismiss }) {
         async function loadLessons() {
             try {
                 const response = await fetch(
-                    `${API_BASE}/api/categories/${encodeURIComponent(categoryId)}/lessons`,
+                    `${API_BASE}/api/categories/preview/${encodeURIComponent(categoryId)}/lessons`,
                     { signal: controller.signal }
                 );
                 if (!response.ok) throw new Error("Unable to load lessons");
@@ -383,8 +383,14 @@ function CoursePreview({ category, onDismiss }) {
                 </div>
 
                 <footer className="hp-course-dialog-footer">
-                    <p>เข้าสู่ระบบเพื่ออ่านบทเรียนและทำแบบฝึกหัด</p>
-                    <Link className="hp-course-preview-button" to="/login">เข้าเรียน </Link>
+                    {category.is_published ? (
+                        <>
+                            <p>เข้าสู่ระบบเพื่ออ่านบทเรียนและทำแบบฝึกหัด</p>
+                            <Link className="hp-course-preview-button" to="/login">เข้าเรียน</Link>
+                        </>
+                    ) : (
+                        <p>หลักสูตรนี้เปิดให้ดูหัวข้อบทเรียน ขณะนี้ยังปิดการเข้าเรียน</p>
+                    )}
                 </footer>
             </div>
         </dialog>
@@ -429,7 +435,7 @@ function Home() {
         async function loadCategories() {
             try {
                 const response = await fetch(
-                    `${API_BASE}/api/categories`,
+                    `${API_BASE}/api/categories/preview`,
                     { signal: controller.signal }
                 );
 
