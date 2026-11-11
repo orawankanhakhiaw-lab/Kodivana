@@ -292,6 +292,7 @@ function UserHome() {
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [progress, setProgress] = useState([]);
+    const [openLanguages, setOpenLanguages] = useState([]);
     const [languageLessons, setLanguageLessons] =
         useState(emptyLanguages);
 
@@ -480,6 +481,7 @@ function UserHome() {
                         })
                 );
 
+                setOpenLanguages(categories.map((category) => category.name));
                 setLanguageLessons({
                     ...emptyLanguages(),
                     ...Object.fromEntries(results),
@@ -510,7 +512,7 @@ function UserHome() {
             .map((item) => Number(item.lesson_id))
     );
 
-    const languages = languageInfo.map((language) => {
+    const languages = languageInfo.filter((language) => openLanguages.includes(language.name)).map((language) => {
         const ids = languageLessons[language.name];
 
         const completed = ids.filter((id) =>
@@ -885,7 +887,33 @@ function UserHome() {
                             </div>
 
                             <div className="uh-language-grid">
-                                {languages.map((language, index) => {
+                                {languageInfo.map((course, index) => {
+                                    const language = languages.find((item) => item.name === course.name);
+                                    if (!language) {
+                                        const locked = !lessonsLoading && !lessonsError;
+                                        return (
+                                            <article className={`uh-card uh-language uh-course-unavailable ${course.key}`}
+                                                key={course.name} aria-label={course.name}>
+                                                <div className="uh-course-locked-background" aria-hidden="true">
+                                                    <LanguageIcon language={course} />
+                                                    <h3>{course.name}</h3>
+                                                    <p>{course.description}</p>
+                                                    <div className="uh-course-locked-line" />
+                                                    <div className="uh-course-locked-line uh-course-locked-line-short" />
+                                                </div>
+                                                <div className="uh-course-lock">
+                                                    {locked && <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                                                        <rect x="5" y="10" width="14" height="11" rx="3" />
+                                                        <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+                                                    </svg>}
+                                                    <strong>{course.name}</strong>
+                                                    <span>{locked ? "บทเรียนถูกล็อกอยู่" : lessonsError ? "โหลดสถานะบทเรียนไม่ได้" : "กำลังโหลดบทเรียน…"}</span>
+                                                </div>
+                                            </article>
+                                        );
+                                    }
+
                                     const percent = getPercent(
                                         language.completed,
                                         language.total
@@ -1592,6 +1620,43 @@ html:has(.uh) { scroll-behavior: smooth; }
         transform .4s var(--ease),
         box-shadow .3s,
         border-color .3s;
+}
+
+.uh-course-unavailable { min-height: 300px; }
+.uh-course-locked-background {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    filter: blur(3px);
+    opacity: .42;
+}
+.uh-course-locked-line {
+    height: 10px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: .26;
+}
+.uh-course-locked-line-short { width: 65%; }
+.uh-course-lock {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px;
+    text-align: center;
+    color: #30285b;
+    background: rgba(247, 243, 255, .62);
+}
+.uh.dark .uh-course-lock { color: #f4efff; background: rgba(24, 19, 54, .72); }
+.uh-course-lock strong { font-size: 22px; }
+.uh-course-lock span {
+    padding: 5px 14px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-weight: 600;
 }
 
 .uh-language::before {

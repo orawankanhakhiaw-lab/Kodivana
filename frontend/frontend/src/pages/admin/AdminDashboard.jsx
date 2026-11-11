@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "../../utils/apiBase";
 import { adminFetch } from "../../utils/adminFetch";
 import { useEffect, useState } from "react";
+import ContentPublication from "../../components/admin/ContentPublication";
 import Sidebar from "../../components/admin/Sidebar";
 import Exercises from "./Exercises";
 import Lessons from "./Lessons";
@@ -157,8 +158,8 @@ function AdminDashboard() {
     // =====================================================
     const loadCategories = async () => {
         try {
-            const response = await fetch(
-                `${API_BASE_URL}/api/categories`
+            const response = await adminFetch(
+                `${API_BASE_URL}/api/admin/publication/categories`
             );
 
             const data = await response.json();
@@ -333,6 +334,7 @@ function AdminDashboard() {
                                     }}
                                     onEditWarning={handleWarning}
                                 />
+                                <ContentPublication />
                             </>
                         )}
 

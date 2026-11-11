@@ -43,7 +43,7 @@ function Lessons({
                 setLoading(true);
                 const [lessonResponse, categoryResponse] = await Promise.all([
                     adminFetch(`${API_BASE_URL}/api/admin/lessons`),
-                    fetch(`${API_BASE_URL}/api/categories`),
+                    adminFetch(`${API_BASE_URL}/api/admin/publication/categories`),
                 ]);
                 if (!lessonResponse.ok || !categoryResponse.ok) throw new Error("ไม่สามารถโหลดข้อมูลบทเรียนได้");
                 const [lessonData, categoryData] = await Promise.all([lessonResponse.json(), categoryResponse.json()]);

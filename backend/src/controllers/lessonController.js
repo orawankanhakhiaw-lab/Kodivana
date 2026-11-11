@@ -16,7 +16,8 @@ const getLessonsByCategory = async (req, res) => {
                 title,
                 order_index
             FROM lessons
-            WHERE category_id = $1
+            WHERE category_id = $1 AND is_published
+              AND EXISTS (SELECT 1 FROM categories WHERE id = $1 AND is_published)
             ORDER BY order_index, id
             `,
             [id]
@@ -50,7 +51,8 @@ const getLessonById = async (req, res) => {
                 title,
                 order_index
             FROM lessons
-            WHERE id = $1
+            WHERE id = $1 AND is_published
+              AND EXISTS (SELECT 1 FROM categories WHERE id = lessons.category_id AND is_published)
             `,
             [id]
         );

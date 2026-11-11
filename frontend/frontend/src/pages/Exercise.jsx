@@ -253,6 +253,7 @@ function ExerciseWorkspace({ id }) {
     const navigate = useNavigate();
 
     const [exercise, setExercise] = useState(null);
+    const [exerciseLoadError, setExerciseLoadError] = useState("");
     const [isExpectedImageOpen, setIsExpectedImageOpen] = useState(false);
     const expectedImageDialogRef = useRef(null);
 
@@ -620,6 +621,7 @@ const expectedOutputImage =
 
                 if (cancelled) return;
 
+                if (!response.ok) throw new Error(data.message || "ไม่สามารถโหลดแบบฝึกหัดได้");
                 setExercise(data);
 
                 /* Reset current exercise state */
@@ -762,7 +764,7 @@ const expectedOutputImage =
                     }
                 }
             } catch (error) {
-                console.error(error);
+                if (!cancelled) setExerciseLoadError(error.message);
             }
         };
 
@@ -977,8 +979,10 @@ setAiError(
                 <style>{css}</style>
 
                 <div className="ex-state">
-                    <div className="ex-spinner" />
-                    กำลังโหลดแบบฝึกหัด...
+                    {exerciseLoadError ? (
+                        <><p role="alert">{exerciseLoadError}</p>
+                        <button type="button" className="hp-btn soft" onClick={() => navigate(-1)}>ย้อนกลับ</button></>
+                    ) : <><div className="ex-spinner" />กำลังโหลดแบบฝึกหัด...</>}
                 </div>
             </div>
         );

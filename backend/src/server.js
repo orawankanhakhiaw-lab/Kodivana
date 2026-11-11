@@ -81,6 +81,7 @@ app.use("/api/ai/quota", aiQuotaRoutes);
 // ADMIN ROUTES
 // ==========================================
 
+app.use("/api/admin/publication", require("./routes/admin/publicationRoutes"));
 app.use("/api/admin/lessons", adminLessonRoutes);
 app.use("/api/admin/exercises", adminExerciseRoutes);
 app.use("/api/admin/testcases", adminTestCaseRoutes);

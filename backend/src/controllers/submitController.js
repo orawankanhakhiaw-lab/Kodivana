@@ -95,6 +95,7 @@ exports.submitCode = async (req, res) => {
             JOIN categories
                 ON lessons.category_id = categories.id
             WHERE exercises.id = $1
+              AND exercises.is_published AND lessons.is_published AND categories.is_published
             `,
             [exercise_id]
         );
@@ -102,7 +103,7 @@ exports.submitCode = async (req, res) => {
         if (exerciseResult.rows.length === 0) {
             return res.status(404).json({
                 success: false,
-                errors: ["Exercise not found"]
+                errors: ["ไม่พบแบบฝึกหัดหรือแบบฝึกหัดปิดให้บริการชั่วคราว"]
             });
         }
 
@@ -325,7 +326,7 @@ exports.submitCode = async (req, res) => {
                     `
                     SELECT id
                     FROM exercises
-                    WHERE lesson_id = $1
+                    WHERE lesson_id = $1 AND is_published
                     ORDER BY id
                     `,
                     [exercise.lesson_id]
@@ -482,6 +483,7 @@ exports.requestAIFeedback = async (req, res) => {
             SELECT e.*, c.name AS language FROM exercises e
             JOIN lessons l ON l.id = e.lesson_id
             JOIN categories c ON c.id = l.category_id WHERE e.id = $1
+                AND e.is_published AND l.is_published AND c.is_published
         `, [exercise_id]);
         const exercise = exerciseResult.rows[0];
         if (!exercise) {

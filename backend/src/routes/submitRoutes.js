@@ -1,4 +1,5 @@
 const express = require("express");
+const pool = require("../config/db");
 
 const router = express.Router();
 
@@ -67,8 +68,22 @@ router.get(
 router.post(
     "/ai/:jobId/retry",
     authMiddleware,
-    (req, res) => {
+    async (req, res) => {
         try {
+            const previous = getJob(req.params.jobId, req.user.id);
+            if (!previous) {
+                return res.status(404).json({ message: "ไม่พบคำขอ AI หรือไม่มีสิทธิ์เข้าถึง" });
+            }
+            const visible = await pool.query(
+                `SELECT 1 FROM exercises e
+                 JOIN lessons l ON l.id = e.lesson_id
+                 JOIN categories c ON c.id = l.category_id
+                 WHERE e.id = $1 AND e.is_published AND l.is_published AND c.is_published`,
+                [previous.exerciseId]
+            );
+            if (!visible.rowCount) {
+                return res.status(404).json({ message: "ไม่พบแบบฝึกหัดหรือแบบฝึกหัดปิดให้บริการชั่วคราว" });
+            }
             const job = retryJob(req.params.jobId, req.user.id);
             return res.json(formatJob(job));
         } catch (error) {

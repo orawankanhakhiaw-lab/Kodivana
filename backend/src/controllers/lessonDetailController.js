@@ -5,7 +5,8 @@ const getLessonById = async (req, res) => {
         const { id } = req.params;
         const lessonResult = await pool.query(
             `SELECT id, category_id, title, order_index
-             FROM lessons WHERE id = $1`,
+             FROM lessons WHERE id = $1 AND is_published
+               AND EXISTS (SELECT 1 FROM categories WHERE id = lessons.category_id AND is_published)`,
             [id]
         );
         if (lessonResult.rows.length === 0) {

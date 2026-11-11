@@ -28,6 +28,7 @@ const getExerciseById = async (req, res) => {
             JOIN categories
                 ON lessons.category_id = categories.id
             WHERE exercises.id = $1
+              AND exercises.is_published AND lessons.is_published AND categories.is_published
             `,
             [id]
         );
@@ -35,7 +36,7 @@ const getExerciseById = async (req, res) => {
         if (result.rows.length === 0) {
 
             return res.status(404).json({
-                message: "Exercise not found"
+                message: "ไม่พบแบบฝึกหัดหรือแบบฝึกหัดปิดให้บริการชั่วคราว"
             });
 
         }
@@ -84,6 +85,7 @@ const submitExercise = async (req, res) => {
             JOIN categories
                 ON lessons.category_id = categories.id
             WHERE exercises.id = $1
+              AND exercises.is_published AND lessons.is_published AND categories.is_published
             `,
             [id]
         );
@@ -92,7 +94,7 @@ const submitExercise = async (req, res) => {
         if (exerciseResult.rows.length === 0) {
 
             return res.status(404).json({
-                message: "Exercise not found"
+                message: "ไม่พบแบบฝึกหัดหรือแบบฝึกหัดปิดให้บริการชั่วคราว"
             });
 
         }
@@ -1013,7 +1015,9 @@ const getExercisesByLesson = async (req, res) => {
             `
             SELECT id, type
             FROM exercises
-            WHERE lesson_id = $1
+            WHERE lesson_id = $1 AND is_published
+              AND EXISTS (SELECT 1 FROM lessons l JOIN categories c ON c.id = l.category_id
+                          WHERE l.id = exercises.lesson_id AND l.is_published AND c.is_published)
             ORDER BY id
             `,
             [id]

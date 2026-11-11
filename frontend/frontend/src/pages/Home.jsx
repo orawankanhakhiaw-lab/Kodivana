@@ -589,7 +589,7 @@ function Home() {
     }, [loading]);
 
     const displayCategories =
-        categories.length > 0 ? categories : defaultCategories;
+        categories;
 
     return (
         <div
