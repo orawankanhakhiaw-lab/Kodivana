@@ -30,6 +30,42 @@ const Icon = ({ children, size = 18 }) => (
     </svg>
 );
 
+const htmlCompletionEditors = new WeakSet();
+const htmlPairedTags = "a abbr address article aside audio b blockquote body button canvas caption code colgroup data datalist dd details dialog div dl dt em fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header html i iframe label legend li main mark menu nav noscript ol optgroup option p picture pre q samp script section select small span strong style sub summary sup table tbody td template textarea tfoot th thead time title tr u ul video".split(" ");
+
+function registerExerciseHtmlCompletions(monaco) {
+    if (htmlCompletionEditors.has(monaco)) return;
+    htmlCompletionEditors.add(monaco);
+
+    monaco.languages.registerCompletionItemProvider("html", {
+        triggerCharacters: ["<"],
+        provideCompletionItems(model, position) {
+            if (!/exercise-[^/]+-html$/.test(model.uri.path)) return { suggestions: [] };
+            const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+            const opening = /<([a-z][a-z0-9-]*|)$/i.exec(before);
+            if (!opening) return { suggestions: [] };
+
+            const prefix = opening[1].toLowerCase();
+            const range = new monaco.Range(
+                position.lineNumber, position.column - opening[1].length - 1,
+                position.lineNumber, position.column
+            );
+
+            return {
+                suggestions: htmlPairedTags.filter((tag) => tag.startsWith(prefix)).map((tag) => ({
+                    label: { label: tag, description: "แท็กเปิดและแท็กปิด" },
+                    kind: monaco.languages.CompletionItemKind.Snippet,
+                    filterText: `<${tag}`,
+                    sortText: `0${tag}`,
+                    insertText: `<${tag}>\${1}</${tag}>$0`,
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    range,
+                })),
+            };
+        },
+    });
+}
+
 const I = {
     back: <path d="M19 12H5M11 18l-6-6 6-6" />,
     arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
@@ -290,6 +326,7 @@ const expectedOutputImage =
     const [lessonExercises, setLessonExercises] = useState([]);
     const [currentExercisePassed, setCurrentExercisePassed] = useState(false);
     const [lessonCompleted, setLessonCompleted] = useState(false);
+    const [savedExerciseResults, setSavedExerciseResults] = useState({});
     const [progressNotice, setProgressNotice] = useState("");
 
     /* ================= TABS ================= */
@@ -489,6 +526,7 @@ const expectedOutputImage =
 
     /* ================= EDITOR ================= */
     const handleEditorMount = (editor, monaco) => {
+        registerExerciseHtmlCompletions(monaco);
         const model = editor.getModel();
         if (!(editorLanguage === "css" && model?.getLanguageId() === "html")) {
             setMarkerEditor({ editor, monaco });
@@ -627,6 +665,7 @@ const expectedOutputImage =
                 /* Reset current exercise state */
                 setCurrentExercisePassed(false);
                 setLessonCompleted(false);
+                setSavedExerciseResults({});
                 setProgressNotice("");
 
                 const challengeKey = data.type === "challenge"
@@ -810,6 +849,7 @@ const progress = Array.isArray(data.progress)
 
                 const submittedCodes =
                     currentLessonProgress?.submitted_codes || {};
+                setSavedExerciseResults(submittedCodes);
 
                 const submittedExercise =
                     submittedCodes?.[String(exercise.id)];
@@ -971,6 +1011,15 @@ setAiError(
             window.removeEventListener("focus", updateTimer);
         };
     }, [deadline, completed, timeUp]);
+
+    const challengeGateRef = useRef(null);
+    const needsChallengeStart = exercise?.type === "challenge" && !started && !currentExercisePassed;
+    useEffect(() => {
+        const dialog = challengeGateRef.current;
+        if (!needsChallengeStart || !dialog) return;
+        dialog.showModal();
+        return () => dialog.close();
+    }, [needsChallengeStart]);
 
     /* ================= LOADING ================= */
     if (!exercise) {
@@ -1207,6 +1256,7 @@ if (!token) {
 
                     const submittedCodes =
                         currentLessonProgress?.submitted_codes || {};
+                    setSavedExerciseResults(submittedCodes);
 
                     const allPassed =
                         lessonExercises.length > 0
@@ -1512,6 +1562,11 @@ if (!token) {
         (item) => item.type === "challenge"
     );
 
+    const pendingExercise = lessonExercises.find((item) =>
+        Number(item.id) !== Number(exercise.id) &&
+        savedExerciseResults[String(item.id)]?.passed !== true
+    );
+
     return (
         <div className={`hp ex-page ex-v2 ex ${isDark ? "dark" : ""}`}>
             <style>{css}</style>
@@ -1551,7 +1606,7 @@ if (!token) {
 
 
             {/* ===== Header ===== */}
-            <header className="ex-header">
+            <header className={`ex-header ${isChallenge && (started || completed || timeUp) ? "ex-header-timed" : ""}`}>
                 <div className="ex-header-left">
                     <button
                         type="button"
@@ -1607,6 +1662,23 @@ if (!token) {
                     )}
                 </div>
 
+            {isChallenge && (started || completed || timeUp) && (
+                <div className="ex-challenge-status">
+                    {completed ? (
+                        <span role="status">ทำแบบฝึกหัดท้าทายสำเร็จแล้ว</span>
+                    ) : timeUp ? (
+                        <span role="status">รอบนี้หมดเวลาแล้ว</span>
+                    ) : (
+                        <span role="timer"><Icon>{I.clock}</Icon> เหลือเวลา <b>{formatCountdown(timeLeft)}</b></span>
+                    )}
+                    {(timeUp || completed) && (
+                        <button type="button" className="hp-btn soft small"
+                            onClick={handleRetryChallenge} disabled={submitting}>
+                            <Icon>{I.reset}</Icon> {completed ? "ทำอีกครั้ง" : "รีเซตเวลา"}
+                        </button>
+                    )}
+                </div>
+            )}
                 <div className="ex-header-right">
                     <div className="ex-quota-list">
                         {Object.entries({ basic: "Basic", challenge: "Challenge", chat: "Chat" }).map(([category, label]) => {
@@ -1649,75 +1721,26 @@ if (!token) {
                 </div>
             </header>
 
+            {needsChallengeStart && (
+                <dialog ref={challengeGateRef} className="ex-challenge-gate"
+                    aria-labelledby="ex-challenge-gate-title" onCancel={(event) => event.preventDefault()}>
+                    <h2 id="ex-challenge-gate-title">พร้อมเริ่มจับเวลาหรือยัง?</h2>
+                    <p>เวลาจะเริ่มนับถอยหลังเมื่อกดเริ่มทำแบบฝึกหัด</p>
+                    <button type="button" className="hp-btn primary"
+                        onClick={() => startChallenge(editorLanguage === "css" ? cssCode : code)}>
+                        <Icon>{I.play}</Icon> เริ่มจับเวลา
+                    </button>
+                    <button type="button" className="hp-btn soft" onClick={goBackToLesson}>
+                        กลับบทเรียน
+                    </button>
+                </dialog>
+            )}
             {/* ===== Workspace ===== */}
             <main className={workspaceClass} style={{ "--ex-workspace-columns": workspaceColumns }}>
                 {/* ---------- COLUMN 1 : โจทย์ ---------- */}
                 {isLeftOpen && (
                     <section className="ex-panel ex-left">
                         <div className="ex-scroll">
-                            {/* Challenge timer */}
-                            {isChallenge && (
-                                <div className="ex-challenge">
-                                    {!started &&
-                                        !timeUp &&
-                                        !currentExercisePassed && (
-                                            <button
-                                                type="button"
-                                                className="hp-btn warm block"
-                                                onClick={() => startChallenge(editorLanguage === "css" ? cssCode : code)}
-                                            >
-                                                <Icon>{I.play}</Icon>
-                                                เริ่มทำแบบฝึกหัด Challenge
-                                            </button>
-                                        )}
-
-                                    {started && !completed && !timeUp && (
-                                        <div className="ex-timer run">
-                                            <Icon>{I.clock}</Icon>
-                                            เหลือเวลาอีก <b>{formatCountdown(timeLeft)}</b>
-                                        </div>
-                                    )}
-
-                                    {currentExercisePassed && completed && (
-                                        <>
-                                            <div className="ex-timer ok">
-                                                <Icon>{I.check}</Icon>
-                                                ทำแบบฝึกหัด Challenge สำเร็จแล้ว
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                className="hp-btn soft block"
-                                                onClick={handleRetryChallenge}
-                                                disabled={submitting}
-                                            >
-                                                <Icon>{I.reset}</Icon>
-                                                ทำแบบฝึกหัดอีกครั้ง
-                                            </button>
-                                        </>
-                                    )}
-
-                                    {timeUp && !completed && (
-                                        <>
-                                            <div className="ex-timer bad">
-                                                <Icon>{I.clock}</Icon>
-                                                รอบนี้หมดเวลาแล้ว
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                className="hp-btn soft block"
-                                                onClick={handleRetryChallenge}
-                                                disabled={submitting}
-                                            >
-                                                <Icon>{I.reset}</Icon>
-                                                เริ่มใหม่
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                            )}
-
                             {/* Question / Hint */}
                             <div className="ex-box">
                                 <div className="ex-seg-row">
@@ -2045,34 +2068,21 @@ if (!token) {
 
                                     <h4>เก่งมาก! คุณผ่านแบบฝึกหัดนี้แล้ว</h4>
 
-                                    {nextLesson ? (
-                                        <>
-                                            {lessonCompleted ? (
-                                                <p>
-                                                    คุณทำแบบฝึกหัดทุกข้อในบทนี้ผ่านครบแล้ว
-                                                </p>
-                                            ) : (
-                                                <p>
-                                                    ยังมีแบบฝึกหัดที่ต้องทำให้ผ่านก่อนจึงจะไปบทเรียนถัดไปได้
-                                                </p>
-                                            )}
-
-                                            <button
-                                                type="button"
-                                                className="hp-btn primary block"
-                                                onClick={goToNextLesson}
-                                            >
-                                                {lessonCompleted
-                                                    ? "ไปบทเรียนถัดไป"
-                                                    : "ตรวจสอบและไปบทเรียนถัดไป"}
-                                                <Icon>{I.arrow}</Icon>
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <p>
-                                            คุณเรียนจบบทเรียนสุดท้ายของหมวดนี้แล้ว
-                                        </p>
-                                    )}
+                                    {!lessonCompleted && pendingExercise ? (
+                                        <button type="button" className="hp-btn primary block"
+                                            onClick={() => goToExercise(pendingExercise.id)}>
+                                            {pendingExercise.type === "challenge"
+                                                ? "ไปทำแบบฝึกหัดท้าทาย"
+                                                : "ไปทำแบบฝึกหัดพื้นฐาน"}
+                                            <Icon>{I.arrow}</Icon>
+                                        </button>
+                                    ) : lessonCompleted && nextLesson ? (
+                                        <button type="button" className="hp-btn primary block" onClick={goToNextLesson}>
+                                            ไปบทเรียนถัดไป <Icon>{I.arrow}</Icon>
+                                        </button>
+                                    ) : lessonCompleted ? (
+                                        <p>คุณทำแบบฝึกหัดทุกข้อในบทนี้ผ่านครบแล้ว</p>
+                                    ) : null}
                                 </div>
                             )}
                         </div>
@@ -2500,7 +2510,7 @@ const css = `
 .ex-expected-zoom-trigger:focus-visible,
 .ex-image-dialog-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .ex-image-dialog {
-    position: fixed; inset: 0; margin: auto; width: fit-content;
+    position: fixed; inset: 0; margin: auto; height: fit-content; width: fit-content;
     max-width: 96vw; max-height: 94vh; max-height: 94dvh;
     padding: 0; border: 0; border-radius: 18px; overflow: auto;
     color: var(--ink); background: var(--card);
@@ -2840,71 +2850,135 @@ body:has(.ex-page) { margin: 0; }
   .ex-page *, .ex-page *::before, .ex-page *::after { animation: none !important; transition: none !important; }
 }
 
-/* ===== CodeLab workspace: latest blue / indigo theme ===== */
+/* ===== CodeLab workspace: Sky theme (light) / Sky Night (dark) ===== */
 .ex-page.ex-v2 {
- --ink:#19264e; --muted:#59658a; --accent:#335fc6; --card:#f9fbff; --cardline:#d5dff0;
- --soft:#edf2fc; --track:#dce3f3; --field:#f1f5fd; --page:#e2edff;
- --primary:#254fa7; --primary-hover:#305cb8; --primary-ink:#fff;
+ --ink:#1b2559; --muted:#4a5594; --accent:#3b5bff; --card:#ffffff; --cardline:#c9d9fb;
+ --soft:#eaf0ff; --track:#d6e2fb; --field:#f5f7ff; --page:#e8f1ff;
+ --primary:#3b5bff; --primary-hover:#2f4de0; --primary-ink:#ffffff;
+ --violet:#7c5cff; --sky:#38bdf8; --line-hl:#e7e0ff; --glow:rgba(59,91,255,.4);
+ --shadow:0 8px 24px rgba(59,91,255,.12); --blob1:#cfe0ff; --blob2:#ddd3ff;
  --success:#236149; --success-bg:#e3f2e9; --danger:#a12e47; --danger-bg:#fbe9ee;
  --warm:#85551c; --warm-bg:#f6eedf;
- background:radial-gradient(ellipse at 90% 10%,#b9cef466,transparent 45%),linear-gradient(160deg,#c9dcfb 0%,#e2edff 35%,#eef3ff 100%);
+ position:relative; isolation:isolate; overflow-x:clip; background:var(--page);
 }
 .ex-page.ex-v2.dark {
- --ink:#dcdced; --muted:#b7b8d0; --accent:#c0b2ff; --card:#202044; --cardline:#454568;
- --soft:#29294e; --track:#353559; --field:#252549; --page:#13133c;
- --primary:#c8baf7; --primary-hover:#d7ccff; --primary-ink:#211e40;
- --success:#b9e6cc; --success-bg:#2b403d; --danger:#f5b5c4; --danger-bg:#432c42;
+ --ink:#ffffff; --muted:#c5cbe8; --accent:#9fb4ff; --card:#0d0f1a; --cardline:#2a3566;
+ --soft:#182052; --track:#222a5c; --field:#080a14; --page:#04050a;
+ --primary:#3b5bff; --primary-hover:#5573ff; --primary-ink:#ffffff;
+ --violet:#6a48f0; --sky:#38bdf8; --line-hl:#1a2150; --glow:rgba(59,91,255,.55);
+ --shadow:0 8px 28px rgba(0,0,0,.6); --blob1:#14226e; --blob2:#2a1a6e;
+ --success:#b9e6cc; --success-bg:#12301f; --danger:#f5b5c4; --danger-bg:#3a1a2a;
  --warm:#dbc397; --warm-bg:#40392e;
- background:radial-gradient(ellipse at 100% 0%,#53357533,transparent 45%),linear-gradient(160deg,#101432,#181743 45%,#10132e);
 }
-.ex-v2 .ex-header {
- padding:0; min-height:0; position:relative; top:auto;
- background:transparent; border:0; box-shadow:none; backdrop-filter:none; color:var(--ink);
-}
-.ex-v2 .ex-header-left, .ex-v2 .ex-header-right {
- padding:8px; border:1px solid var(--cardline); border-radius:22px;
- background:#ffffff72; backdrop-filter:blur(12px);
-}
-.ex-v2.dark .ex-header-left, .ex-v2.dark .ex-header-right { background:#2020449c; }
-.ex-v2 .ex-header .hp-btn.soft, .ex-v2 .ex-header .hp-iconbtn { background:var(--soft); color:var(--ink); border-color:var(--cardline); }
+.ex-v2::before, .ex-v2::after { content:""; position:absolute; z-index:-1; border-radius:50%; pointer-events:none; }
+.ex-v2::before { width:340px; height:340px; right:-100px; top:-130px; background:var(--blob1); }
+.ex-v2::after { width:280px; height:280px; left:-90px; bottom:-120px; background:var(--blob2); }
+.ex-v2 .ex-header, .ex-v2 .ex-ws { position:relative; z-index:1; }
+
+/* Header: separate pills, no wrapper panel */
+.ex-v2 .ex-header { padding:0; min-height:0; top:auto; background:transparent; border:0; box-shadow:none; backdrop-filter:none; color:var(--ink); }
+.ex-v2 .ex-header-left, .ex-v2 .ex-header-right { padding:0; border:0; border-radius:0; background:transparent; backdrop-filter:none; }
+.ex-v2.dark .ex-header-left, .ex-v2.dark .ex-header-right { background:transparent; }
+.ex-v2 .ex-header .hp-btn.soft, .ex-v2 .ex-header .hp-iconbtn { color:var(--ink); background:var(--card); border:2px solid var(--cardline); }
 .ex-v2 .ex-header .hp-iconbtn { width:46px; height:46px; }
 .ex-v2 .ex-theme-image { display:block; width:22px; height:22px; object-fit:contain; }
-.ex-v2 .ex-exercise-nav { background:var(--soft); }
-.ex-v2 .ex-nav-btn { color:var(--muted); }
-.ex-v2 .ex-nav-btn.on { color:var(--primary-ink); background:var(--primary); }
-.ex-v2 .ex-quota-item { background:var(--field); border-color:var(--cardline); border-radius:13px; }
+.ex-v2 .ex-exercise-nav { gap:10px; padding:0; background:transparent; }
+.ex-v2 .ex-nav-btn { padding:8px 18px; color:var(--ink); background:var(--card); border:2px solid var(--cardline); }
+.ex-v2 .ex-nav-btn.on { color:var(--primary-ink); font-weight:600; background:var(--primary); border-color:var(--primary); box-shadow:0 4px 14px var(--glow); }
+.ex-v2 .ex-quota-item { min-width:112px; padding:8px 16px; color:var(--ink); background:var(--card); border:2px solid var(--cardline); border-radius:26px; }
 .ex-v2 .ex-quota-item strong { color:var(--ink); font-weight:600; }
+.ex-v2 .ex-quota-item span { color:var(--ink); }
+.ex-v2 .ex-quota-track { --quota-fill:#3b5bff; height:6px; margin-top:6px; background:var(--track); }
+.ex-v2 .ex-quota-track[data-category="challenge"] { --quota-fill:#7c5cff; }
+.ex-v2 .ex-quota-track[data-category="chat"] { --quota-fill:#38bdf8; }
 .ex-v2 .ex-quota-list > small { color:var(--danger); }
-.ex-v2 .ex-panel { border-radius:24px; background:var(--card); }
-.ex-v2 .ex-box { border-radius:19px; }
-.ex-v2 .ex-rich,.ex-v2 .ex-ai-text,.ex-v2 .ex-reco { line-height:1.95; }
-.ex-v2 .hp-btn.primary,.ex-v2 .hp-iconbtn.primary,
-.ex-v2 .ex-seg button.on,.ex-v2 .ex-tabs button.on,.ex-v2 .ex-tool.on {
- color:var(--primary-ink); background:var(--primary);
-}
-.ex-v2 .hp-btn.pink { color:var(--accent); background:var(--soft); border-color:var(--cardline); }
-.ex-v2 .ex-lang-chip { font-weight:500; }
-.ex-v2 .ex-tool { border-radius:11px; }
-.ex-v2 .ex-tool.on { border-color:transparent; }
-.ex-v2 .ex-bar > div { background:#4776cb; }
-.ex-v2.dark .ex-bar > div { background:#a694eb; }
-.ex-v2 .ex-chat { border-radius:26px; box-shadow:0 18px 50px #111d5426; }
-.ex-v2.dark .ex-chat { box-shadow:0 18px 50px #08082040; }
-.ex-v2 .ex-chat-head { background:#254fa7; color:#fff; }
-.ex-v2.dark .ex-chat-head { background:#353562; color:#f1edff; }
-.ex-v2 .ex-msg.user > div { background:var(--primary); color:var(--primary-ink); }
-.ex-v2 .ex-msg.ai > div { background:var(--soft); color:var(--ink); }
-.ex-v2 .ex-chat-head .hp-iconbtn { background:#ffffff1a; color:#fff; border-color:#ffffff33; }
-.ex-v2 .ex-chat-input input { font-family:'Prompt',sans-serif; }
+
+/* Cards */
+.ex-v2 .ex-panel { border:2px solid var(--cardline); border-radius:26px; background:var(--card); box-shadow:var(--shadow); }
+.ex-v2 .ex-editor { border-color:var(--violet); }
+.ex-v2 .ex-preview-panel { border-color:var(--sky); }
+.ex-v2 .ex-box { border:2px solid var(--cardline); border-radius:20px; background:var(--field); }
+.ex-v2 .ex-rich, .ex-v2 .ex-ai-text, .ex-v2 .ex-reco { line-height:1.95; }
+.ex-v2 .ex-rich code { color:var(--accent); background:var(--soft); }
+.ex-v2 .ex-rich td, .ex-v2 .ex-rich th { border-color:var(--cardline); }
+
+/* Tabs, buttons, tools */
+.ex-v2 .ex-seg { gap:10px; padding:0; background:transparent; }
+.ex-v2 .ex-seg button { padding:7px 18px; color:var(--ink); background:var(--card); border:2px solid var(--cardline); }
+.ex-v2 .hp-btn.primary, .ex-v2 .hp-iconbtn.primary,
+.ex-v2 .ex-seg button.on, .ex-v2 .ex-tabs button.on, .ex-v2 .ex-tool.on { color:var(--primary-ink); background:var(--primary); border-color:var(--primary); }
+.ex-v2 .hp-btn.primary { font-weight:600; box-shadow:0 6px 18px var(--glow); }
+.ex-v2 .hp-btn.soft, .ex-v2 .hp-btn.pink { color:var(--accent); background:var(--soft); border:2px solid var(--cardline); }
+.ex-v2 .ex-tabs { padding:0; gap:8px; background:transparent; }
+.ex-v2 .ex-tabs button { color:var(--ink); background:var(--card); border:2px solid var(--cardline); }
+.ex-v2 .ex-tool { min-width:36px; min-height:36px; color:var(--ink); background:var(--card); border:2px solid var(--cardline); border-radius:999px; }
+.ex-v2 .ex-lang-chip { padding:5px 13px; color:#fff; font-weight:600; letter-spacing:.04em; background:linear-gradient(135deg,#6a48f0,#3b5bff); transform:rotate(-3deg); }
+.ex-v2 .ex-bar > div { background:#3b5bff; }
+
+/* Editor, preview, console */
+.ex-v2 .ex-bar-top { padding:14px 16px 10px; border-bottom:0; background:transparent; }
+.ex-v2 .ex-editor-body { margin:0 16px 16px; border-radius:16px; overflow:hidden; background:var(--field); }
+.ex-v2 .ex-editor-body.split { overflow:hidden; }
+.ex-v2 .ex-pane-label { background:var(--soft); color:var(--muted); }
+.ex-v2 .ex-pane + .ex-pane { border-top:2px solid var(--cardline); }
+.ex-v2 .monaco-editor, .ex-v2 .monaco-editor-background, .ex-v2 .monaco-editor .margin,
+.ex-v2 .monaco-editor .inputarea.ime-input { background-color:var(--field) !important; }
+.ex-v2 .monaco-editor .current-line { background-color:var(--line-hl) !important; border:0 !important; border-radius:10px; }
+.ex-v2 .monaco-editor .line-numbers { color:var(--muted) !important; }
+.ex-v2 .monaco-editor .line-numbers.active-line-number { color:var(--ink) !important; }
+.ex-v2.dark .monaco-editor .mtk1 { color:#ffffff !important; }
+.ex-v2 .ex-frame { background:#fff; }
+.ex-v2 .ex-console-body { background:transparent; color:var(--muted); }
+.ex-v2 .ex-live i { background:var(--violet); }
+.ex-v2 .ex-device-options { border:2px solid var(--cardline); }
+
+/* AI chat */
+.ex-v2 .ex-chat { border:2px solid var(--cardline); border-radius:26px; box-shadow:var(--shadow); }
+.ex-v2 .ex-chat-head { color:#fff; background:#3b5bff; }
+.ex-v2 .ex-msg.user > div { color:var(--primary-ink); background:var(--primary); }
+.ex-v2 .ex-msg.ai > div { color:var(--ink); background:var(--soft); }
+.ex-v2 .ex-chat-head .hp-iconbtn { color:#fff; background:#ffffff1a; border:1px solid #ffffff33; }
+.ex-v2 .ex-chat-input input { font-family:'Prompt',sans-serif; border:2px solid var(--cardline); }
 @media(hover:hover) and (pointer:fine) {
- .ex-v2 .ex-tool:hover:not(:disabled) { border-color:var(--accent); }
+ .ex-v2 .ex-tool:hover:not(:disabled), .ex-v2 .ex-nav-btn:hover:not(:disabled) { border-color:var(--accent); }
  .ex-v2 .hp-iconbtn:hover:not(:disabled) { transform:translateY(-1px); }
 }
 @media(max-width:600px) {
  .ex-v2 .ex-header .hp-iconbtn { width:38px; height:38px; }
- .ex-v2 .ex-panel { border-radius:22px; } .ex-v2 .ex-quota-item { border-radius:10px; }
+ .ex-v2 .ex-panel { border-radius:22px; }
+ .ex-v2 .ex-quota-item { min-width:0; padding:4px 8px; border-radius:16px; }
+ .ex-v2 .ex-editor-body { margin:0 10px 10px; }
 }
 
+
+.ex-page.ex .ex-challenge-gate {
+    position: fixed; inset: 0; margin: auto; height: fit-content;
+    width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+    padding: 28px; border: 1px solid var(--line); border-radius: 24px;
+    background: #fff; color: #20244a; text-align: center;
+    box-shadow: 0 20px 60px #14183840;
+}
+.ex-page.ex.dark .ex-challenge-gate { background: #24213f; color: #f8f6ff; }
+.ex-challenge-gate::backdrop { background: #18193955; backdrop-filter: blur(7px); }
+.ex-challenge-gate h2 { margin: 0 0 8px; }
+.ex-challenge-gate p { margin: 0 0 18px; }
+.ex-challenge-gate .hp-btn { margin: 4px; }
+.ex-challenge-status, .ex-challenge-status span {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+.ex-header-timed .ex-challenge-status {
+    padding: 8px 14px; border: 1px solid var(--cardline); border-radius: 22px;
+    background: var(--card); min-height: 44px;
+}
+@media (min-width: 1001px) {
+    .ex-page.ex .ex-header-timed { display: grid; grid-template-columns: 1fr auto 1fr; }
+    .ex-header-timed .ex-header-left { justify-self: start; }
+    .ex-header-timed .ex-header-right { justify-self: end; }
+}
+@media (max-width: 1000px) {
+    .ex-header-timed .ex-challenge-status { margin-inline: auto; }
+}
+.ex-challenge-status b { font-variant-numeric: tabular-nums; }
 `;
 
 export default Exercise;

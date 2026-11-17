@@ -535,7 +535,7 @@ function Register() {
                               <div className="rg-field rg-full">
                                 <label htmlFor="profileImage">
                                     รูปโปรไฟล์
-                                    <span className="rg-optional">ไม่บังคับ</span>
+                                    <span className="rg-optional">**ไม่บังคับ**</span>
                                 </label>
                                 <div className="rg-upload">
                                     <Icon size={20}>{I.upload}</Icon>
@@ -766,7 +766,7 @@ body:has(.rg-v2) { margin:0; }
 .rg-heading p { margin-top:8px; color:var(--muted); font-size:14px; }
 .rg-field { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .rg-field label { font-size:14px; font-weight:500; }
-.rg-optional { margin-left:9px; color:var(--muted); font-size:12px; font-weight:400; }
+.rg-optional { margin-left:9px; color:red; font-size:14px; font-weight:400; }
 .rg-input { display:flex; align-items:center; gap:11px; height:52px; padding:0 9px 0 15px; border:1px solid var(--line); border-radius:15px; color:var(--muted); background:var(--field); transition:border-color .25s,box-shadow .25s; }
 .rg-input:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px #7c8ad31a; color:var(--accent); }
 .rg-input input { flex:1; min-width:0; width:100%; height:100%; padding:0; border:0; outline:0!important; color:var(--ink); background:transparent; font-size:15px; }

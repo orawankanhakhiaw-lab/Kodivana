@@ -524,7 +524,8 @@ function ExerciseLaunchButton({ exercise, onLaunch, disabled }) {
 function LessonDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const bottomRef = useRef(null);
+    const pageContentRef = useRef(null);
+    const [readingPage, setReadingPage] = useState({ lessonId: null, index: 0, direction: 1 });
     const [lesson, setLesson] = useState(null);
     const [lessons, setLessons] = useState([]);
     const [exercises, setExercises] = useState([]);
@@ -533,7 +534,6 @@ function LessonDetail() {
     const [accessChecking, setAccessChecking] = useState(true);
     const [isLessonLocked, setIsLessonLocked] = useState(false);
     const [loadError, setLoadError] = useState("");
-    const [showNextButton, setShowNextButton] = useState(false);
     const [launchingExerciseId, setLaunchingExerciseId] = useState(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(
         () => window.innerWidth > 1000
@@ -580,7 +580,6 @@ function LessonDetail() {
             setExercises([]);
             setNextLesson(null);
             setProgress([]);
-            setShowNextButton(false);
             setLaunchingExerciseId(null);
             try {
                 let user = null;
@@ -711,29 +710,6 @@ function LessonDetail() {
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: "auto" });
     }, [id]);
-    /* ---------- Show next lesson near page bottom ---------- */
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setShowNextButton(false);
-        const target = bottomRef.current;
-        if (
-            !target ||
-            accessChecking ||
-            loadError ||
-            isLessonLocked
-        ) {
-            return;
-        }
-        const observer = new IntersectionObserver(
-            ([entry]) => setShowNextButton(entry.isIntersecting),
-            {
-                rootMargin: "0px 0px 180px 0px",
-                threshold: 0,
-            }
-        );
-        observer.observe(target);
-        return () => observer.disconnect();
-    }, [id, accessChecking, loadError, isLessonLocked]);
     const languageName =
         categoryNames[Number(lesson?.category_id)] || "บทเรียน";
     const lessonContents = Array.isArray(lesson?.contents)
@@ -743,6 +719,25 @@ function LessonDetail() {
                   Number(b.order_index || 0)
           )
         : [];
+    const readingPageCount = Math.max(1, lessonContents.length);
+    const hasPractice = exercises.length > 0;
+    const basicExercise = exercises.find((exercise) => exercise.type === "basic");
+    const savedExerciseResults = progress.find((item) => Number(item.lesson_id) === Number(id))?.submitted_codes;
+    const hasPassedExercise = isCurrentLessonCompleted || exercises.some(
+        (exercise) => savedExerciseResults?.[String(exercise.id)]?.passed === true
+    );
+    const directPractice = basicExercise && !hasPassedExercise;
+    const pageCount = readingPageCount + Number(hasPractice && !directPractice);
+    const pageIndex = readingPage.lessonId === id
+        ? Math.min(readingPage.index, pageCount - 1)
+        : 0;
+    const isPracticePage = hasPractice && pageIndex === readingPageCount;
+
+    const changeReadingPage = (index) => {
+        setReadingPage({ lessonId: id, index, direction: index < pageIndex ? -1 : 1 });
+        pageContentRef.current?.scrollTo({ top: 0 });
+    };
+
     const stateMessage = loadError
         ? loadError
         : isLessonLocked
@@ -919,8 +914,13 @@ function LessonDetail() {
                         <main className="ld-reading ld-card">
                             {lessonTopbar}
                             <h1 className="ld-sr-only">{lesson.title}</h1>
-                            <article className="ld-article">
+                            <div className="ld-page-content" ref={pageContentRef} tabIndex={0}
+                                aria-label={isPracticePage ? "แบบฝึกหัด" : "เนื้อหาบทเรียน"}>
+                            <div key={`${id}-${pageIndex}`} className="ld-page-slide"
+                                style={{ "--ld-slide-offset": readingPage.direction < 0 ? "-22px" : "22px" }}>
+                            {!isPracticePage && <article className="ld-article">
                                 {lessonContents.map((contentItem, index) => {
+                                    if (index !== pageIndex) return null;
                                     const images = parseImages(
                                         contentItem.example_image
                                     );
@@ -988,9 +988,8 @@ function LessonDetail() {
                                         </section>
                                     );
                                 })}
-                            </article>
-                            {/* ===== Exercises ===== */}
-                            {exercises.length > 0 && (
+                            </article>}
+                            {isPracticePage && (
                                 <section
                                     className="ld-practice"
                                     aria-labelledby="ld-practice-title"
@@ -1017,31 +1016,37 @@ function LessonDetail() {
                                     </div>
                                 </section>
                             )}
-                            <div
-                                ref={bottomRef}
-                                className="ld-bottom-marker"
-                                aria-hidden="true"
-                            />
+                            </div>
+                            </div>
+                            <nav className="ld-page-controls" aria-label="เปลี่ยนหน้าเนื้อหา">
+                                <button type="button" disabled={pageIndex === 0}
+                                    onClick={() => changeReadingPage(pageIndex - 1)}>
+                                    ‹ ก่อนหน้า
+                                </button>
+                                <div className="ld-page-dots" role="status" aria-label={`หน้า ${pageIndex + 1} จาก ${pageCount}`}>
+                                    <span className="ld-sr-only">หน้า {pageIndex + 1} จาก {pageCount}</span>
+                                    {Array.from({ length: pageCount }, (_, index) => (
+                                        <span key={index} aria-hidden="true" className={index === pageIndex ? "active" : ""} />
+                                    ))}
+                                </div>
+                                {hasPractice && pageIndex === readingPageCount - 1 && directPractice ? (
+                                    <Link className="ld-page-primary ld-page-practice" to={`/exercise/${basicExercise.id}`}>
+                                        ทำแบบฝึกหัด
+                                    </Link>
+                                ) : pageIndex + 1 < pageCount ? (
+                                    <button type="button"
+                                        className={`ld-page-primary ${pageIndex === readingPageCount - 1 ? "ld-page-practice" : ""}`}
+                                        onClick={() => changeReadingPage(pageIndex + 1)}>
+                                        {pageIndex === readingPageCount - 1 ? "ทำแบบฝึกหัด" : "ถัดไป ›"}
+                                    </button>
+                                ) : nextLesson && isCurrentLessonCompleted ? (
+                                    <Link className="ld-page-primary" to={`/lesson/${nextLesson.id}`}>
+                                        บทเรียนถัดไป ›
+                                    </Link>
+                                ) : null}
+                            </nav>
                         </main>
                     </div>
-                    <footer className="ld-footer">
-                        <Link to="/user-home">CodeLab</Link>
-                        <p>เรียนรู้ทีละขั้น สร้างสรรค์ได้ด้วยตัวเอง</p>
-                    </footer>
-                    {nextLesson &&
-                        showNextButton &&
-                        isCurrentLessonCompleted && (
-                            <Link
-                                to={`/lesson/${nextLesson.id}`}
-                                className="ld-next"
-                            >
-                                <span>
-                                    <small>บทเรียนถัดไป</small>
-                                    <strong>{nextLesson.title}</strong>
-                                </span>
-                                <Icon size={22}>{I.arrow}</Icon>
-                            </Link>
-                        )}
                 </div>
             )}
         </div>
@@ -2464,5 +2469,160 @@ body:has(.ld) { margin: 0; }
 .ld-v2 .ld-rich-content strong { font-weight: 700; }
 .ld-v2 .ld-rich-content > :first-child { margin-top: 0; }
 .ld-v2 .ld-rich-content > :last-child { margin-bottom: 0; }
+
+.ld.ld-v2 .ld-body { padding-block: 12px; }
+.ld.ld-v2 .ld-layout { height: calc(100dvh - 24px); grid-template-rows: minmax(0, 1fr); }
+.ld.ld-v2 .ld-reading {
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%; min-height: 0; min-width: 0; padding-bottom: 14px;
+}
+.ld-page-content { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.ld-page-slide { animation: ld-page-enter .2s ease-out both; }
+@keyframes ld-page-enter { from { opacity: .55; transform: translateX(var(--ld-slide-offset)); } }
+.ld-page-controls {
+    justify-self: end; display: flex; align-items: center; gap: 8px;
+    max-width: 100%; margin-top: 10px; padding: 4px;
+    border: 1px solid var(--line); border-radius: 99px;
+}
+.ld-page-controls button, .ld-page-controls a {
+    border: 0; border-radius: 99px; padding: 8px 12px; background: transparent;
+    color: inherit; font: inherit; font-size: .85rem; cursor: pointer; text-decoration: none;
+}
+.ld-page-controls button:disabled { opacity: .45; cursor: default; }
+.ld-page-controls .ld-page-primary { min-width: 80px; text-align: center; background: #3954c7; color: white; font-weight: 600; }
+.ld-page-controls .ld-page-practice { background: #137449; }
+.ld-page-dots { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.ld-page-dots span[aria-hidden] { width: 6px; height: 6px; border-radius: 99px; background: #a7b4e6; }
+.ld-page-dots span.active { width: 16px; background: #4765dc; }
+@media (max-width: 760px) {
+    .ld.ld-v2 .ld-layout:not(.collapsed) { grid-template-rows: minmax(0, 29%) minmax(0, 1fr); }
+    .ld.ld-v2 .ld-layout:not(.collapsed) .ld-sidebar { height: 100%; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ld-page-slide { animation: none; }
+}
+/* ===== Sky Night: dark mode ===== */
+.ld.ld-v2.dark {
+ --ink:#ffffff; --muted:#c5cbe8; --accent:#9fb4ff; --page:#04050a; --card:#0d0f1a;
+ --solid:#0a0c16; --soft:#182052; --line:#2a3566; --track:#222a5c; --nav:#0d0f1a;
+ --blue:#3b5bff; --violet:#6a48f0; --sky:#38bdf8; --glow:rgba(59,91,255,.55);
+ background:#04050a;
+}
+.ld-v2.dark .ld-nav { background:#0d0f1a; border:2px solid #2a3566; }
+.ld-v2.dark .ld-card { border:2px solid #2a3566; border-radius:26px; box-shadow:0 8px 28px rgba(0,0,0,.6); }
+.ld-v2.dark .ld-sidebar-heading h2 { color:#fff; }
+.ld-v2.dark .ld-lesson-link { border:2px solid transparent; border-radius:16px; color:#fff; }
+.ld-v2.dark .ld-lesson-link:hover { background:#182052; }
+.ld-v2.dark .ld-lesson-link.active { color:#fff; font-weight:600; background:#182052; border-color:#3b5bff; box-shadow:0 4px 16px var(--glow); }
+.ld-v2.dark .ld-lesson-number { color:#c5cbe8; background:#182052; }
+.ld-v2.dark .ld-lesson-number.done { color:#b9e6cc; background:#12301f; }
+.ld-v2.dark .ld-lesson-link.active .ld-lesson-number { color:#fff; background:#3b5bff; }
+.ld.ld-v2.dark .ld-sidebar-heading-toggle { color:#fff; background:#182052; border:2px solid #2a3566; border-radius:50%; flex-basis:40px; width:40px; height:40px; }
+.ld.ld-v2.dark .ld-sidebar-heading-toggle:hover { background:#222a5c; }
+.ld.ld-v2.dark .ld-sidebar-reopen { color:#fff; background:#0d0f1a; border:2px solid #2a3566; }
+.ld.ld-v2.dark .ld-inline-back { color:#fff; background:#3b5bff; box-shadow:0 4px 14px var(--glow); }
+.ld.ld-v2.dark .ld-inline-back:hover { background:#5573ff; }
+.ld.ld-v2.dark .ld-inline-theme { color:#fff; background:#182052; border:2px solid #2a3566; }
+.ld.ld-v2.dark .ld-inline-theme:hover { background:#222a5c; }
+.ld-v2.dark .ld-rich-content, .ld-v2.dark .ld-rich-content :where(h1,h2,h3,h4) { color:#fff; }
+.ld-v2.dark .ld-rich-content code { color:#9fb4ff; background-color:#182052; }
+.ld-v2.dark .ld-sidebar-toggle, .ld-v2.dark .ld-simple-button { color:#fff!important; background:#182052; border:2px solid #2a3566; }
+.ld-v2.dark .ld-practice { background:#0a0c16; border:2px solid #2a3566; }
+
+/* Code example and live result */
+.ld-v2.dark .ld-codebox-dark { background:#080a14!important; border:2px solid #6a48f0!important; }
+.ld-v2.dark .ld-codebox-dark .ld-codebar, .ld-v2.dark .ld-codebox-dark .ld-example-tabs { color:#c5cbe8; background:#0d0f1a; border-color:#2a3566; }
+.ld-v2.dark .ld-codebox-dark .ld-example-tabs button[aria-selected="true"], .ld-v2.dark .ld-example-tabs button[aria-selected="true"] { color:#fff; background:#3b5bff; }
+.ld-v2.dark .ld-live-result { border:2px solid #38bdf8; }
+.ld-v2.dark .ld-live-result-head { color:#c5cbe8; background:#0d0f1a; }
+.ld.ld-v2.dark .ld-result-expand { color:#fff; background:#182052; border:2px solid #2a3566; border-radius:999px; }
+.ld.ld-v2.dark .ld-result-expand:hover { background:#222a5c; }
+.ld-v2.dark .monaco-editor, .ld-v2.dark .monaco-editor-background, .ld-v2.dark .monaco-editor .margin,
+.ld-v2.dark .monaco-editor .inputarea.ime-input { background-color:#080a14!important; }
+.ld-v2.dark .monaco-editor .line-numbers { color:#c5cbe8!important; }
+.ld-v2.dark .ld-console-actions { background:#0d0f1a; }
+.ld-v2.dark .ld-console-output { background:#080a14; }
+.ld-v2.dark .ld-result-dialog[open] { border:2px solid #2a3566; background:#0a0c16; }
+
+/* Practice buttons, next button and pager */
+.ld-v2.dark .ld-launch {
+ --launch-bg:#182052; --launch-hover:#222a5c; --launch-text:#ffffff;
+ --launch-accent:#3b5bff; --launch-check:#ffffff; --launch-border:#2a3566;
+}
+.ld-v2.dark .ld-launch.challenge {
+ --launch-bg:#1d1744; --launch-hover:#2a2160; --launch-text:#ffffff;
+ --launch-accent:#6a48f0; --launch-check:#ffffff; --launch-border:#3b2f7a;
+}
+.ld-v2.dark .ld-next { color:#fff!important; background:#3b5bff; border-color:#3b5bff; box-shadow:0 6px 18px var(--glow); }
+.ld-v2.dark .ld-page-controls { border:2px solid #2a3566; background:#04050a; color:#c5cbe8; }
+.ld-v2.dark .ld-page-controls .ld-page-primary { color:#fff; background:#3b5bff; box-shadow:0 6px 18px var(--glow); }
+.ld-v2.dark .ld-page-controls .ld-page-practice { color:#fff; background:#137449; box-shadow:none; }
+.ld-v2.dark .ld-page-dots span[aria-hidden] { background:#2a3566; }
+.ld-v2.dark .ld-page-dots span.active { background:#3b5bff; }
+
+/* Prompt box inside the live result */
+.ld.ld-v2.dark .ld-inline-prompt { color:#fff; background:#0d0f1a; border:2px solid #2a3566; }
+.ld.ld-v2.dark .ld-inline-prompt input { color:#fff; background:#080a14; border-color:#2a3566; }
+.ld.ld-v2.dark .ld-inline-prompt button { color:#fff; background:#182052; border-color:#2a3566; }
+.ld.ld-v2.dark .ld-inline-prompt button[type="submit"] { background:#3b5bff; border-color:#3b5bff; }
+
+/* No line highlight in code examples (both modes) */
+.ld-v2 .monaco-editor .current-line, .ld-v2 .monaco-editor .current-line-exact,
+.ld-v2 .monaco-editor .current-line-margin, .ld-v2 .monaco-editor .current-line-margin-both { background:transparent!important; border:0!important; box-shadow:none!important; }
+
+/* ===== Sky Light: clearer borders and depth (light mode only) ===== */
+.ld.ld-v2:not(.dark) {
+ --ink:#1b2559; --muted:#4a5594; --accent:#3b5bff; --page:#e8f1ff; --card:#ffffff;
+ --solid:#f5f7ff; --soft:#eaf0ff; --line:#c9d9fb; --track:#d6e2fb;
+ --glow:rgba(59,91,255,.4); background:#e8f1ff;
+}
+.ld-v2:not(.dark) .ld-nav { background:#ffffff; border:2px solid #c9d9fb; color:#1b2559; }
+.ld-v2:not(.dark) .ld-card { border:2px solid #c9d9fb; border-radius:26px; box-shadow:0 10px 28px rgba(59,91,255,.16), 0 3px 0 #c9d9fb; }
+.ld-v2:not(.dark) .ld-sidebar-heading h2 { color:#1b2559; }
+.ld-v2:not(.dark) .ld-lesson-link { border:2px solid transparent; border-radius:16px; color:#1b2559; }
+.ld-v2:not(.dark) .ld-lesson-link:hover { background:#eaf0ff; }
+.ld-v2:not(.dark) .ld-lesson-link.active { color:#1b2559; font-weight:600; background:#eaf0ff; border-color:#3b5bff; box-shadow:0 4px 14px var(--glow); }
+.ld-v2:not(.dark) .ld-lesson-number { color:#4a5594; background:#eaf0ff; border:1px solid #c9d9fb; }
+.ld-v2:not(.dark) .ld-lesson-number.done { color:#1d6a46; background:#dff3e8; border-color:#b8e0c8; }
+.ld-v2:not(.dark) .ld-lesson-link.active .ld-lesson-number { color:#fff; background:#3b5bff; border-color:#3b5bff; }
+.ld.ld-v2:not(.dark) .ld-sidebar-heading-toggle { color:#1b2559; background:#fff; border:2px solid #c9d9fb; border-radius:50%; flex-basis:40px; width:40px; height:40px; }
+.ld.ld-v2:not(.dark) .ld-sidebar-heading-toggle:hover { background:#eaf0ff; }
+.ld.ld-v2:not(.dark) .ld-sidebar-reopen { color:#1b2559; background:#fff; border:2px solid #c9d9fb; }
+.ld.ld-v2:not(.dark) .ld-inline-back { color:#fff; background:#3b5bff; box-shadow:0 4px 14px var(--glow); }
+.ld.ld-v2:not(.dark) .ld-inline-back:hover { background:#2f4de0; }
+.ld.ld-v2:not(.dark) .ld-inline-theme { color:#1b2559; background:#fff; border:2px solid #c9d9fb; }
+.ld.ld-v2:not(.dark) .ld-inline-theme:hover { background:#eaf0ff; }
+.ld-v2:not(.dark) .ld-rich-content, .ld-v2:not(.dark) .ld-rich-content :where(h1,h2,h3,h4) { color:#1b2559; }
+.ld-v2:not(.dark) .ld-rich-content code { color:#3b5bff; background-color:#eaf0ff; border:1px solid #c9d9fb; }
+.ld-v2:not(.dark) .ld-sidebar-toggle, .ld-v2:not(.dark) .ld-simple-button { color:#1b2559!important; background:#fff; border:2px solid #c9d9fb; }
+.ld-v2:not(.dark) .ld-practice { background:#f5f7ff; border:2px solid #c9d9fb; box-shadow:0 6px 18px rgba(59,91,255,.1); }
+
+/* Code example and live result */
+.ld-v2:not(.dark) .ld-codebox-dark { border:2px solid #6a48f0!important; box-shadow:0 8px 22px rgba(106,72,240,.22); }
+.ld-v2:not(.dark) .ld-live-result { border:2px solid #38bdf8; box-shadow:0 8px 22px rgba(56,189,248,.22); }
+.ld-v2:not(.dark) .ld-live-result-head { color:#1b2559; background:#eaf0ff; border-bottom:2px solid #c9d9fb; }
+.ld.ld-v2:not(.dark) .ld-result-expand { color:#1b2559; background:#fff; border:2px solid #c9d9fb; border-radius:999px; }
+.ld.ld-v2:not(.dark) .ld-result-expand:hover { background:#eaf0ff; }
+.ld-v2:not(.dark) .ld-example-tabs button[aria-selected="true"] { color:#fff; background:#3b5bff; }
+.ld-v2:not(.dark) .ld-result-dialog[open] { border:2px solid #c9d9fb; }
+
+/* Practice buttons, next button and pager */
+.ld-v2:not(.dark) .ld-launch {
+ --launch-bg:#eaf0ff; --launch-hover:#dce6ff; --launch-text:#1b2559;
+ --launch-accent:#3b5bff; --launch-check:#ffffff; --launch-border:#b9ccf7;
+}
+.ld-v2:not(.dark) .ld-launch.challenge {
+ --launch-bg:#efeaff; --launch-hover:#e4dcff; --launch-text:#3b2a8f;
+ --launch-accent:#6a48f0; --launch-check:#ffffff; --launch-border:#cfc3fb;
+}
+.ld-v2:not(.dark) .ld-next { color:#fff!important; background:#3b5bff; border-color:#3b5bff; box-shadow:0 6px 18px var(--glow); }
+.ld-v2:not(.dark) .ld-page-controls { border:2px solid #c9d9fb; background:#fff; color:#4a5594; box-shadow:0 4px 14px rgba(59,91,255,.12); }
+.ld-v2:not(.dark) .ld-page-controls .ld-page-primary { color:#fff; background:#3b5bff; box-shadow:0 6px 16px var(--glow); }
+.ld-v2:not(.dark) .ld-page-controls .ld-page-practice { color:#fff; background:#137449; box-shadow:none; }
+.ld-v2:not(.dark) .ld-page-dots span[aria-hidden] { background:#c9d9fb; }
+.ld-v2:not(.dark) .ld-page-dots span.active { background:#3b5bff; }
+.ld.ld-v2:not(.dark) .ld-inline-prompt { border:2px solid #c9d9fb; }
+.ld.ld-v2:not(.dark) .ld-inline-prompt button[type="submit"] { background:#3b5bff; border-color:#3b5bff; }
+
 `;
 export default LessonDetail;
