@@ -2594,6 +2594,13 @@ body:has(.ld) { margin: 0; }
 .ld.ld-v2:not(.dark) .ld-inline-theme:hover { background:#eaf0ff; }
 .ld-v2:not(.dark) .ld-rich-content, .ld-v2:not(.dark) .ld-rich-content :where(h1,h2,h3,h4) { color:#1b2559; }
 .ld-v2:not(.dark) .ld-rich-content code { color:#3b5bff; background-color:#eaf0ff; border:1px solid #c9d9fb; }
+/* ช่องโค้ดในกล่องไฮไลท์ (pre): ไม่มีเส้นบน/ล่าง/ข้าง */
+.ld-v2:not(.dark) .ld-rich-content pre,
+.ld-v2:not(.dark) .ld-rich-content pre code,
+.ld-v2:not(.dark) .ld-rich-content pre * { border:0 !important; border-top:0 !important; border-bottom:0 !important; box-shadow:none !important; text-decoration:none !important; background-image:none !important; outline:0 !important; }
+.ld-v2:not(.dark) .ld-rich-content pre code { background-color:transparent; }
+/* ช่องโค้ดแบบอินไลน์: ไม่ให้ถูกกลืน ขยับลงให้สมส่วน */
+.ld-v2 .ld-rich-content :not(pre) > code { display:inline-block; line-height:1.5; margin:.12em 0 .02em; vertical-align:baseline; position:relative; top:.1em; }
 .ld-v2:not(.dark) .ld-sidebar-toggle, .ld-v2:not(.dark) .ld-simple-button { color:#1b2559!important; background:#fff; border:2px solid #c9d9fb; }
 .ld-v2:not(.dark) .ld-practice { background:#f5f7ff; border:2px solid #c9d9fb; box-shadow:0 6px 18px rgba(59,91,255,.1); }
 

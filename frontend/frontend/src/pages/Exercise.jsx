@@ -351,6 +351,20 @@ const expectedOutputImage =
     const [successMessage, setSuccessMessage] = useState("");
     const [aiFeedback, setAiFeedback] = useState("");
     const submitBusyRef = useRef(false);
+    const resultBoxRef = useRef(null);
+    const [scrollResultTick, setScrollResultTick] = useState(0);
+    useEffect(() => {
+        if (!scrollResultTick) return;
+        const timer = setTimeout(() => {
+            const box = resultBoxRef.current;
+            const scroller = box?.closest(".ex-scroll");
+            /* เลื่อนเฉพาะเนื้อหาภายในพาเนลซ้าย ไม่ขยับหน้าเว็บหรือกล่องอื่น */
+            if (!box || !scroller || scroller.scrollHeight <= scroller.clientHeight) return;
+            const top = box.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 17;
+            scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }, 150);
+        return () => clearTimeout(timer);
+    }, [scrollResultTick]);
     const [submitting, setSubmitting] = useState(false);
     const [submissionId, setSubmissionId] = useState(null);
     const [requestingAI, setRequestingAI] = useState(false);
@@ -1343,7 +1357,11 @@ if (!token) {
 
             setCompleted(false);
             setScoreTab("recommendation");
-        } finally { submitBusyRef.current = false; setSubmitting(false); }
+        } finally {
+            submitBusyRef.current = false;
+            setSubmitting(false);
+            if (version === submissionVersionRef.current) setScrollResultTick((tick) => tick + 1);
+        }
     };
 
     /* ================= AI CHAT ================= */
@@ -1891,7 +1909,7 @@ if (!token) {
                             </div>
 
                             {/* Score / Recommendation */}
-                            <div className="ex-box">
+                            <div className="ex-box" ref={resultBoxRef}>
                                 <div className="ex-seg">
                                     <button
                                         type="button"
@@ -2945,6 +2963,12 @@ body:has(.ex-page) { margin: 0; }
 .ex-v2 .ex-box { border:2px solid var(--cardline); border-radius:20px; background:var(--field); }
 .ex-v2 .ex-rich, .ex-v2 .ex-ai-text, .ex-v2 .ex-reco { line-height:1.95; }
 .ex-v2 .ex-rich code { color:var(--accent); background:var(--soft); }
+
+/* ช่องโค้ดในเนื้อหา: ไม่ให้ถูกกลืน และไม่มีเส้นบน/ล่าง */
+.ex-rich code { display:inline-block; line-height:1.5; margin:.12em 0 .02em; padding:.12em .45em; vertical-align:baseline; position:relative; top:.1em; }
+.ex-rich pre code { display:block; margin:0; padding:0; top:0; background:transparent; }
+.ex-rich code, .ex-rich pre, .ex-rich code *, .ex-rich pre * { border:0 !important; border-top:0 !important; border-bottom:0 !important; box-shadow:none !important; text-decoration:none !important; background-image:none !important; outline:0 !important; }
+.ex-rich code::before, .ex-rich code::after, .ex-rich pre::before, .ex-rich pre::after { content:none !important; border:0 !important; background:none !important; }
 .ex-v2 .ex-rich td, .ex-v2 .ex-rich th { border-color:var(--cardline); }
 
 /* Tabs, buttons, tools */
