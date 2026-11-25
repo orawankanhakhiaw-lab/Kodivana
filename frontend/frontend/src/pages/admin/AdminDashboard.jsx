@@ -10,6 +10,7 @@ import DashboardHome from "../../components/admin/DashboardHome";
 import Members from "../../components/admin/Members";
 import LessonOverview from "../../components/admin/LessonOverview";
 import AiUsageDashboard from "../../components/admin/AdminAiUsage";
+import ActivityLogs from "./ActivityLogs";
 
 const stripHtml = (html) => {
     if (!html) return "";
@@ -418,6 +419,11 @@ function AdminDashboard() {
                         )}
 
                         {page === "members" && <Members />}
+                        {/* ประวัติการทำงานของผู้ดูแลระบบ */}
+{page === "activity-logs" && (
+    <ActivityLogs />
+)}
+                        
                     </div>
                 </main>
             </div>

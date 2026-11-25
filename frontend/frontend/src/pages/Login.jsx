@@ -249,6 +249,107 @@ function LoginIllustration() {
 
 }
 
+function OtpBoxes({ id, value, onChange, disabled, label }) {
+    const inputRefs = useRef([]);
+
+    const updateDigit = (index, event) => {
+        const digits = event.target.value.replace(/\D/g, "");
+
+        const chars = Array.from(
+            { length: 6 },
+            (_, i) => value[i] || ""
+        );
+
+        if (!digits) {
+            chars[index] = "";
+            onChange(chars.join("").trimEnd());
+            return;
+        }
+
+        // รองรับการพิมพ์หรือวาง OTP หลายตัว
+        for (let i = 0; i < digits.length && index + i < 6; i++) {
+            chars[index + i] = digits[i];
+        }
+
+        onChange(chars.join("").trimEnd());
+
+        const nextIndex = Math.min(index + digits.length, 5);
+        inputRefs.current[nextIndex]?.focus();
+    };
+
+    const handlePaste = (index, event) => {
+        event.preventDefault();
+
+        const digits = event.clipboardData
+            .getData("text")
+            .replace(/\D/g, "")
+            .slice(0, 6 - index);
+
+        if (!digits) return;
+
+        const chars = Array.from(
+            { length: 6 },
+            (_, i) => value[i] || ""
+        );
+
+        for (let i = 0; i < digits.length; i++) {
+            chars[index + i] = digits[i];
+        }
+
+        onChange(chars.join("").trimEnd());
+
+        const nextIndex = Math.min(index + digits.length, 5);
+        inputRefs.current[nextIndex]?.focus();
+    };
+
+    const handleKeyDown = (index, event) => {
+        if (
+            event.key === "Backspace" &&
+            !value[index] &&
+            index > 0
+        ) {
+            inputRefs.current[index - 1]?.focus();
+        }
+
+        if (event.key === "ArrowLeft" && index > 0) {
+            event.preventDefault();
+            inputRefs.current[index - 1]?.focus();
+        }
+
+        if (event.key === "ArrowRight" && index < 5) {
+            event.preventDefault();
+            inputRefs.current[index + 1]?.focus();
+        }
+    };
+
+    return (
+        <div className="lg-otp-boxes">
+            {Array.from({ length: 6 }, (_, index) => (
+                <input
+                    key={index}
+                    ref={(element) => {
+                        inputRefs.current[index] = element;
+                    }}
+                    className="lg-otp-native"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={
+                        index === 0 ? "one-time-code" : "off"
+                    }
+                    maxLength={1}
+                    value={value[index] || ""}
+                    onChange={(event) => updateDigit(index, event)}
+                    onPaste={(event) => handlePaste(index, event)}
+                    onKeyDown={(event) => handleKeyDown(index, event)}
+                    aria-label={`${label} ช่องที่ ${index + 1}`}
+                    disabled={disabled}
+                    required
+                />
+            ))}
+        </div>
+    );
+}
+
 
 
 /* ---------- Login ---------- */
@@ -568,40 +669,39 @@ function Login() {
 
                         )}
 
+                        
                         {mode === 'admin-otp' && (
-                            <div className="lg-field">
-                                <label htmlFor="admin-otp">OTP 6 หลัก</label>
-                                <div className="lg-input">
-                                    <Icon>{I.lock}</Icon>
-                                    <input id="admin-otp" name="admin-otp" inputMode="numeric"
-                                        autoComplete="one-time-code" maxLength={6} value={code}
-                                        onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                                        placeholder="000000" disabled={loading} required />
-                                </div>
-                            </div>
+                        <div className="lg-field">
+                        <label htmlFor="admin-otp">OTP 6 หลัก</label>
+
+                    <OtpBoxes
+                    id="admin-otp"
+                    value={code}
+                    onChange={setCode}
+                    disabled={loading}
+                    label="OTP สำหรับยืนยันการเข้าสู่ระบบผู้ดูแล 6 หลัก"
+                    />
+                    </div>
                         )}
+
 
                         {mode === 'reset' && (
 
                             <>
 
-                                <div className="lg-field">
-
+                                
+                                    <div className="lg-field">
                                     <label htmlFor="reset-otp">OTP 6 หลัก</label>
-
-                                    <div className="lg-input">
-
-                                        <Icon>{I.lock}</Icon>
-
-                                        <input id="reset-otp" name="otp" inputMode="numeric" autoComplete="one-time-code"
-
-                                            maxLength={6} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-
-                                            placeholder="000000" disabled={loading} required />
-
+                                    <OtpBoxes
+                                    id="reset-otp"
+                                    value={code}
+                                    onChange={setCode}
+                                    disabled={loading}
+                                    label="OTP สำหรับตั้งรหัสผ่านใหม่ 6 หลัก"
+                                    />
                                     </div>
+    
 
-                                </div>
 
                                 <div className="lg-field">
 
@@ -1156,6 +1256,72 @@ body:has(.lg-v2) { margin:0; }
     color: #ffffff;
 
 }
+
+
+
+/* OTP: Six individual input boxes */
+.lg-otp-boxes {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 9px;
+    width: 100%;
+    max-width: 340px;
+    margin: 4px auto 0;
+}
+
+.lg-otp-native {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+
+    padding: 0;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+
+    background: var(--field);
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
+
+    font-family: inherit;
+    font-size: 23px;
+    font-weight: 600;
+    text-align: center;
+    caret-color: #ffffff;
+
+    outline: none;
+    box-shadow: none;
+    cursor: text;
+
+    transition:
+        border-color .2s,
+        box-shadow .2s;
+}
+
+/* เน้นเฉพาะช่องที่กำลังพิมพ์ */
+.lg-otp-native:focus {
+    border-color: #ffffff;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.2);
+}
+
+.lg-otp-native:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 380px) {
+    .lg-otp-boxes {
+        gap: 6px;
+    }
+
+    .lg-otp-native {
+        border-radius: 9px;
+        font-size: 20px;
+    }
+}
+
 
 `;
 

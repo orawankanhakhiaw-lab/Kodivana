@@ -535,6 +535,45 @@ const expectedOutputImage =
 
         if (!domNode) return;
 
+        // On touch devices, keep the cursor away from the bottom edge while
+        // code suggestions are open so the suggestion list remains visible.
+        const isTouchLayout =
+            window.matchMedia?.("(pointer: coarse)").matches ||
+            window.innerWidth <= 860;
+
+        if (isTouchLayout) {
+            const suggestionObserver = new MutationObserver(() => {
+                if (!editor.hasTextFocus()) return;
+
+                const suggestionWidget = domNode.querySelector(
+                    ".suggest-widget.visible"
+                );
+                if (!suggestionWidget) return;
+
+                const position = editor.getPosition();
+                if (!position) return;
+
+                const visiblePosition = editor.getScrolledVisiblePosition(position);
+                if (!visiblePosition) return;
+
+                const editorHeight = domNode.clientHeight;
+                const cursorBottom = visiblePosition.top + visiblePosition.height;
+
+                if (cursorBottom > editorHeight - 190) {
+                    editor.revealPositionInCenter(position);
+                }
+            });
+
+            suggestionObserver.observe(domNode, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ["class"],
+            });
+
+            editor.onDidDispose(() => suggestionObserver.disconnect());
+        }
+
         const blockPaste = (event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -1534,6 +1573,12 @@ if (!token) {
         scrollBeyondLastLine: false,
         automaticLayout: true,
         padding: { top: 14, bottom: 14 },
+        // Allow completion widgets to escape the editor's clipped area.
+        fixedOverflowWidgets: true,
+        suggestFontSize: 15,
+        suggestLineHeight: 24,
+        quickSuggestionsDelay: 80,
+        snippetSuggestions: "bottom",
     };
 
     const workspaceClass = `ex-ws ${isLeftOpen ? "" : "no-left"} ${
@@ -2949,6 +2994,79 @@ body:has(.ex-page) { margin: 0; }
  .ex-v2 .ex-quota-item { min-width:0; padding:4px 8px; border-radius:16px; }
  .ex-v2 .ex-editor-body { margin:0 10px 10px; }
 }
+
+/* Responsive code editor toolbar and touch-friendly suggestions */
+.ex-v2 .ex-editor { min-width:0; min-height:0; }
+.ex-v2 .ex-editor .ex-bar-top { gap:10px; }
+.ex-v2 .ex-editor .ex-tools { min-width:0; }
+.ex-v2 .ex-editor .ex-tool,
+.ex-v2 .ex-editor .ex-tools .hp-btn {
+    min-height:40px;
+}
+.ex-v2 .monaco-editor .suggest-widget {
+    z-index:1000 !important;
+    max-height:min(250px, 38dvh) !important;
+}
+.ex-v2 .monaco-editor .suggest-widget .monaco-list {
+    max-height:min(250px, 38dvh) !important;
+}
+@media (max-width:860px), (pointer:coarse) {
+    .ex-v2 .ex-editor .ex-bar-top {
+        align-items:stretch;
+        flex-direction:column;
+        padding:10px 12px;
+    }
+    .ex-v2 .ex-editor .ex-bar-left {
+        width:100%;
+        justify-content:space-between;
+    }
+    .ex-v2 .ex-editor .ex-tools {
+        width:100%;
+        margin-left:0;
+        display:grid;
+        grid-template-columns:repeat(5, minmax(38px, 1fr));
+        gap:7px;
+    }
+    .ex-v2 .ex-editor .ex-tools .ex-tool {
+        width:100%;
+        min-width:0;
+        min-height:42px;
+        padding:6px 4px;
+        font-size:13px;
+    }
+    .ex-v2 .ex-editor .ex-tools .hp-btn {
+        grid-column:1 / -1;
+        width:100%;
+        min-height:44px;
+        justify-content:center;
+        margin:0;
+    }
+    .ex-v2 .ex-editor-body { min-height:300px; }
+    .ex-v2 .monaco-editor .suggest-widget {
+        max-height:min(220px, 32dvh) !important;
+        font-size:14px !important;
+    }
+    .ex-v2 .monaco-editor .suggest-widget .monaco-list {
+        max-height:min(220px, 32dvh) !important;
+    }
+}
+@media (max-width:600px) {
+    .ex-v2 .ex-editor { height:min(620px, 72dvh); min-height:480px; }
+    .ex-v2 .ex-editor.split { height:min(780px, 88dvh); min-height:620px; }
+    .ex-v2 .ex-editor .ex-tools {
+        grid-template-columns:repeat(4, minmax(0, 1fr));
+    }
+    .ex-v2 .ex-editor .ex-tools .hp-btn { grid-column:1 / -1; }
+    .ex-v2 .ex-editor-body { margin:0 8px 8px; }
+    .ex-v2 .ex-editor-body.split { min-height:0; }
+}
+@media (max-width:380px) {
+    .ex-v2 .ex-editor .ex-bar-top { padding:8px; }
+    .ex-v2 .ex-editor .ex-tools { gap:5px; }
+    .ex-v2 .ex-editor .ex-tools .ex-tool { min-height:40px; }
+}
+
+/* ===== End responsive code editor adjustments ===== */
 
 
 .ex-page.ex .ex-challenge-gate {

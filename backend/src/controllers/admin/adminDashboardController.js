@@ -1,3 +1,4 @@
+
 const pool = require("../../config/db");
 
 // =========================================================
@@ -57,7 +58,7 @@ const getDashboardSummary = async (req, res) => {
                 COUNT(e.id) AS total
             FROM categories c
             LEFT JOIN lessons l
-                ON c.id = l.category_id
+                ON l.category_id = c.id
             LEFT JOIN exercises e
                 ON l.id = e.lesson_id
             GROUP BY c.id, c.name
@@ -71,7 +72,7 @@ const getDashboardSummary = async (req, res) => {
                 COUNT(t.id) AS total
             FROM categories c
             LEFT JOIN lessons l
-                ON c.id = l.category_id
+                ON l.category_id = c.id
             LEFT JOIN exercises e
                 ON l.id = e.lesson_id
             LEFT JOIN test_cases t
@@ -213,16 +214,6 @@ const getDashboardSummary = async (req, res) => {
 
         // =====================================================
         // 12. ความคืบหน้าของสมาชิกผู้เรียน
-        //
-        // แต่ละภาษา:
-        // จำนวนบทเรียนที่ผ่าน / บทเรียนทั้งหมดของภาษานั้น × 100
-        //
-        // ภาพรวม:
-        // จำนวนบทเรียนที่ผ่านทั้งสามภาษา /
-        // จำนวนบทเรียนทั้งหมดทั้งสามภาษา × 100
-        //
-        // นับเฉพาะ completed = true
-        // ใช้ DISTINCT เพื่อไม่นับบทเรียนเดิมซ้ำ
         // =====================================================
         const learnerProgressResult = await pool.query(`
             WITH curriculum AS (
@@ -548,7 +539,6 @@ const deleteMember = async (req, res) => {
     try {
         const { id } = req.params;
 
-        // คงพฤติกรรมการลบสมาชิกของระบบเดิม
         const result = await pool.query(
             `
             DELETE FROM users
@@ -581,6 +571,166 @@ const deleteMember = async (req, res) => {
 };
 
 // =========================================================
+// ดึงประวัติการทำงานทั้งหมดสำหรับ Admin
+// รองรับการค้นหาและแบ่งหน้า
+// =========================================================
+const getActivityLogs = async (req, res) => {
+    try {
+        // 1. รับค่าจาก Query Parameters
+        const page = Math.max(
+            1,
+            parseInt(req.query.page, 10) || 1
+        );
+
+        const limit = Math.min(
+            100,
+            Math.max(1, parseInt(req.query.limit, 10) || 20)
+        );
+
+        const offset = (page - 1) * limit;
+        const search = String(req.query.search || "").trim();
+
+        const searchValue = `%${search}%`;
+
+        // =====================================================
+        // 2. นับกิจกรรมทั้งหมดแยกตามประเภท
+        // นับจากข้อมูลทั้งหมดในตาราง ไม่ขึ้นกับหน้าปัจจุบัน
+        // =====================================================
+        const summaryResult = await pool.query(`
+            SELECT
+                COUNT(*) AS total,
+
+                COUNT(*) FILTER (
+                    WHERE action = 'create'
+                ) AS create_count,
+
+                COUNT(*) FILTER (
+                    WHERE action = 'update'
+                ) AS update_count,
+
+                COUNT(*) FILTER (
+                    WHERE
+                        action = 'create'
+                        AND target_type = 'member'
+                        AND description ILIKE 'สมัครสมาชิกใหม่%'
+                ) AS register_count
+
+            FROM admin_activities;
+        `);
+
+        // =====================================================
+        // 3. เงื่อนไขค้นหา
+        // =====================================================
+        const searchCondition = `
+            WHERE
+                description ILIKE $1
+                OR action ILIKE $1
+                OR target_type ILIKE $1
+                OR CAST(target_id AS TEXT) ILIKE $1
+        `;
+
+        // =====================================================
+        // 4. นับจำนวนรายการตามคำค้นหา
+        // =====================================================
+        const countResult = search
+            ? await pool.query(
+                `
+                SELECT COUNT(*) AS total
+                FROM admin_activities
+                ${searchCondition};
+                `,
+                [searchValue]
+            )
+            : await pool.query(`
+                SELECT COUNT(*) AS total
+                FROM admin_activities;
+            `);
+
+        // =====================================================
+        // 5. ดึงข้อมูลกิจกรรมตามหน้าที่เลือก
+        // =====================================================
+        const logsResult = search
+            ? await pool.query(
+                `
+                SELECT
+                    id,
+                    action,
+                    target_type,
+                    target_id,
+                    description,
+                    created_at
+                FROM admin_activities
+                ${searchCondition}
+                ORDER BY created_at DESC, id DESC
+                LIMIT $2 OFFSET $3;
+                `,
+                [searchValue, limit, offset]
+            )
+            : await pool.query(
+                `
+                SELECT
+                    id,
+                    action,
+                    target_type,
+                    target_id,
+                    description,
+                    created_at
+                FROM admin_activities
+                ORDER BY created_at DESC, id DESC
+                LIMIT $1 OFFSET $2;
+                `,
+                [limit, offset]
+            );
+
+        const total = Number(
+            countResult.rows[0]?.total || 0
+        );
+
+        // =====================================================
+        // 6. ส่งข้อมูลกลับไปยัง Frontend
+        // =====================================================
+        res.json({
+            logs: logsResult.rows,
+
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit),
+            },
+
+            summary: {
+                total: Number(
+                    summaryResult.rows[0]?.total || 0
+                ),
+
+                create: Number(
+                    summaryResult.rows[0]?.create_count || 0
+                ),
+
+                update: Number(
+                    summaryResult.rows[0]?.update_count || 0
+                ),
+
+                register: Number(
+                    summaryResult.rows[0]?.register_count || 0
+                ),
+            },
+        });
+
+    } catch (error) {
+        console.error(
+            "Get Activity Logs Error:",
+            error
+        );
+
+        res.status(500).json({
+            message: "ไม่สามารถดึงประวัติการทำงานได้",
+        });
+    }
+};
+
+// =========================================================
 // Export
 // =========================================================
 module.exports = {
@@ -591,4 +741,5 @@ module.exports = {
     getTestCasesByLanguage,
     getMembers,
     deleteMember,
+    getActivityLogs,
 };

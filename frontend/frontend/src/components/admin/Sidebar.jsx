@@ -23,6 +23,13 @@ export function AdminIcon({ name, size = 20, className = "" }) {
         alert: <><path d="M12 3 2 21h20zM12 9v5M12 18h.01" /></>,
         close: <path d="m6 6 12 12M18 6 6 18" />,
         arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+        history: (
+        <>
+        <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
+        <path d="M3 3v5h5" />
+        <path d="M12 7v5l3 2" />
+        </>
+        ),
     };
     return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">{paths[name] || paths.code}</svg>;
 }
@@ -33,7 +40,9 @@ const menus = [
     { id: "exercise", label: "ระบบจัดการแบบฝึกหัด", short: "แบบฝึกหัด" },
     { id: "testcase", label: "ระบบจัดการเงื่อนไขการตรวจ", short: "เงื่อนไขการตรวจ" },
     { id: "ai-usage", label: "การใช้งาน AI และ Tokens", short: "AI / Tokens" },
-    { id: "members", label: "ระบบจัดการสมาชิก", short: "สมาชิก" },
+    { id: "members", label: "ระบบจัดการสมาชิก", short: "สมาชิก" },    
+    { id: "activity-logs", label: "ประวัติการทำงาน", short: "ประวัติการทำงาน" },
+
 ];
 const languages = [{ id: "html", label: "HTML" }, { id: "css", label: "CSS" }, { id: "javascript", label: "JavaScript" }];
 const toolButton = "grid size-10 shrink-0 place-items-center rounded-full bg-[var(--ka-card)] text-[var(--ka-ink)] shadow-[var(--ka-shadow)] transition-colors hover:bg-[var(--ka-soft)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--ka-accent)] sm:size-11";

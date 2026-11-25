@@ -10,17 +10,18 @@ const {
     getExercisesByLanguage,
     getTestCasesByLanguage,
     getMembers,
-    deleteMember
+    deleteMember,
+    getActivityLogs
 } = require("../../controllers/admin/adminDashboardController");
 
 // Dashboard
 router.get("/", getDashboardSummary);
 
+// Activity Logs
+router.get("/activity-logs", getActivityLogs);
+
 // Lessons
-router.get(
-    "/lessons",
-    getDashboardLessons
-);
+router.get("/lessons", getDashboardLessons);
 
 router.get(
     "/lessons/:language",
@@ -46,11 +47,9 @@ router.get(
 );
 
 // Delete Member
-
 router.delete(
     "/users/:id",
     deleteMember
 );
 
 module.exports = router;
-
