@@ -1779,7 +1779,7 @@ if (!token) {
                                 : "เปลี่ยนเป็นโหมดมืด"
                         }
                     >
-                        <img className="ex-theme-image" src={isDark ? "/assets/icon/Register/sun.png" : "/assets/icon/Register/moon.png"} alt="" />
+                        <img className="ex-theme-image" src={isDark ? "/assets/icon/Register/sun.png" : "/assets/icon/LessonDetail/moon.png"} alt="" />
                     </button>
                 </div>
             </header>
@@ -2945,6 +2945,7 @@ body:has(.ex-page) { margin: 0; }
 .ex-v2 .ex-header .hp-btn.soft, .ex-v2 .ex-header .hp-iconbtn { color:var(--ink); background:var(--card); border:2px solid var(--cardline); }
 .ex-v2 .ex-header .hp-iconbtn { width:46px; height:46px; }
 .ex-v2 .ex-theme-image { display:block; width:22px; height:22px; object-fit:contain; }
+
 .ex-v2 .ex-exercise-nav { gap:10px; padding:0; background:transparent; }
 .ex-v2 .ex-nav-btn { padding:8px 18px; color:var(--ink); background:var(--card); border:2px solid var(--cardline); }
 .ex-v2 .ex-nav-btn.on { color:var(--primary-ink); font-weight:600; background:var(--primary); border-color:var(--primary); box-shadow:0 4px 14px var(--glow); }
